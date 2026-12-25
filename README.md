@@ -127,7 +127,8 @@ bash ci/run_dbt_ci.sh
 ## Data and limitations
 
 [REES46 "eCommerce behavior data from multi category store"](https://www.kaggle.com/datasets/mkechinov/ecommerce-behavior-data-from-multi-category-store)
-(data © original authors; only aggregates are published here). It covers one store
+published by the [REES46 Marketing Platform](https://rees46.com) (data © original
+authors; only aggregates are published here). It covers one store
 and two months of 2019. There are no order IDs or demographics, session IDs can
 span weeks, and only 19 of the 61 days have complete cart and purchase tracking.
 See the memo's caveats.
