@@ -300,6 +300,7 @@ great_expectations/
 
 # Local assistant instructions (not published)
 CLAUDE.md
+AGENTS.md
 
 # Local Spark/Delta test artifacts and Databricks bundle cache
 spark-warehouse/

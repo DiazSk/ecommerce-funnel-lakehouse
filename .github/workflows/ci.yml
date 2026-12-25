@@ -49,7 +49,7 @@ jobs:
           java-version: '17'
 
       - name: Install Dependencies
-        run: pip install pyspark==3.5.3 delta-spark==3.2.1 pytest
+        run: pip install pyspark==3.5.3 delta-spark==3.2.1 pytest scipy
 
       - name: Run pytest
         run: pytest -q
