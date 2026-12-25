@@ -38,3 +38,23 @@ def test_difference_is_centred_on_pooled_rates_not_the_mean_of_daily_rates():
 
 def test_a_day_with_no_units_is_ignored():
     assert compare.difference(B + [(0, 0)], A) == compare.difference(B, A)
+
+
+def test_after_black_friday_compares_each_window_with_both_references():
+    def days(prefix, first, last, hits):
+        return {f"{prefix}-{d:02d}": (hits + d % 3, 1000) for d in range(first, last)}
+
+    series = {
+        **days("2019-11", 18, 25, 50),  # baseline
+        **days("2019-11", 25, 31, 70),  # Black Friday week
+        **days("2019-12", 1, 15, 70),
+        **days("2019-12", 15, 32, 90),
+    }
+    rows = compare.after_black_friday(
+        {"cart_rate": series}, base=lambda d: d < "2019-11-25"
+    )
+
+    got = {(r["period"], r["compared_with"]): r["diff"] for r in rows}
+    assert got["dec_1_14", "baseline"] == pytest.approx(0.02, abs=0.001)
+    assert got["dec_1_14", "black_friday_week"] == pytest.approx(0, abs=0.001)
+    assert got["dec_15_31", "black_friday_week"] == pytest.approx(0.02, abs=0.001)

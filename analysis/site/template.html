@@ -324,12 +324,12 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;
         <li><span><b>The purchase lift depends on the baseline.</b> Purchase events were logged normally in October, when %%BUY_OCT%% of sessions bought. Black Friday week (%%BUY_BF%%) beat the weeks just before it, not October.</span></li>
         <li><span><b>“Session” is the dataset's session ID.</b> Most last about a minute (median %%MEDIAN_SECONDS%% s), but %%SPAN_DAY%% cross midnight into another calendar day and the longest runs %%SPAN_MAX%% days. Sessions are dated by when they started.</span></li>
         <li><span><b>No order IDs exist in the source,</b> so “purchases” are purchase events, not orders.</span></li>
-        <li><span><b>Price bands use each product's latest price,</b> which for some products is a Black Friday price.</span></li>
+        <li><span><b>Price bands use each product's last price of the month,</b> which in November may be a Black Friday price.</span></li>
         <li><span><b>These are associations, not effects.</b> Black Friday week also changes who shops; test before acting.</span></li>
         <li><span><b>Method:</b> differences between pooled rates. Intervals use the variation between days (Welch, or paired by day for price bands), because sessions on one day share its traffic and promotions. Groups under 1,000 observations are left out. A run of nearby days is still correlated, so treat the intervals as a guide.</span></li>
       </ol>
       <aside>
-        <p>Built on Databricks Free Edition: Kaggle ingest, PySpark into Delta Lake, dbt models and tests, reproducible SQL. The page is generated from committed aggregates only.</p>
+        <p>Built on Databricks Free Edition: streamed ingest from the dataset's author, PySpark into Delta Lake, dbt models and tests, reproducible SQL. The page is generated from committed aggregates only.</p>
         <a class="btn primary" href="https://github.com/DiazSk/ecommerce-funnel-lakehouse">View the repository</a>
         <a class="btn" href="https://github.com/DiazSk/ecommerce-funnel-lakehouse/blob/main/analysis/findings.md">Read the memo</a>
         <p class="mono" style="margin-top:24px;color:var(--ink-3)">Data: REES46 via Kaggle, © original authors. Type: Schibsted Grotesk and Geist Mono, SIL OFL 1.1.</p>
@@ -367,7 +367,8 @@ const compareDays = (B, A, paired) => {
 };
 const addDay = (o, d, k, n) => { const c = (o[d] = o[d] || [0, 0]); c[0] += k; c[1] += n; };
 
-const sessionsDaily = D.extracts.sessions_daily.map((r) => ({ date: r.session_date, cat: null, n: +r.sessions, cart: +r.carted_sessions, buy: +r.purchased_sessions }));
+/* The explorer covers the study window; later months appear only in the tracking plate. */
+const sessionsDaily = D.extracts.sessions_daily.filter((r) => r.session_date <= "2019-11-30").map((r) => ({ date: r.session_date, cat: null, n: +r.sessions, cart: +r.carted_sessions, buy: +r.purchased_sessions }));
 const funnel = D.extracts.mart_funnel_daily.map((r) => ({ date: r.session_date, cat: r.category_l1, n: +r.sessions, cart: +r.carted_sessions, buy: +r.purchased_sessions }));
 const aband = D.extracts.abandonment_daily.map((r) => ({ cat: r.category_l1, band: +r.price_band, date: r.cart_date, n: +r.carted_items, ab: +r.abandoned_items }));
 const dow = (iso) => new Date(iso + "T00:00:00Z").getUTCDay();
@@ -495,7 +496,8 @@ function lineChart(id, pts, opts) {
   runs.forEach((r) => { const left = Math.max(L, x(r.from) - colW / 2), right = Math.min(W - R, x(r.to) + colW / 2); el("rect", { x: left, y: T, width: right - left, height: H - T - B, fill: `url(#hatch-${id})`, opacity: state.includeFaults ? 0.3 : 0.55 }, svg); });
   pts.forEach((p, i) => { const w0 = inWin(p.d), w = w0 && w0.toLowerCase(); if (w) el("rect", { class: "band-" + w, x: x(i) - (W - L - R) / (pts.length - 1) / 2, y: T, width: (W - L - R) / (pts.length - 1), height: H - T - B }, svg); });
   const g = el("g", { class: "grid" }, svg); niceTicks(0, vmax, 4).forEach((t) => { el("line", { x1: L, x2: W - R, y1: y(t), y2: y(t) }, g); const tt = el("g", { class: "tick" }, svg); el("text", { x: L - 8, y: y(t) + 3, "text-anchor": "end" }, tt).textContent = (100 * t).toFixed(opts.windows ? 1 : 0) + "%"; });
-  pts.forEach((p, i) => { if (p.d.endsWith("-01") || p.d.endsWith("-15") || p.d === "2019-11-29") { const tt = el("g", { class: "tick" }, svg); el("text", { x: p.d === "2019-11-29" ? W - R : x(i), y: H - 12, "text-anchor": p.d === "2019-11-29" ? "end" : "middle" }, tt).textContent = new Date(p.d + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) + (p.d === "2019-11-29" ? " · BF" : ""); } });
+  const long = pts.length > 92, tickOn = (d) => d.endsWith("-01") || (!long && (d.endsWith("-15") || d === "2019-11-29"));
+  pts.forEach((p, i) => { if (tickOn(p.d)) { const tt = el("g", { class: "tick" }, svg); el("text", { x: p.d === "2019-11-29" ? W - R : x(i), y: H - 12, "text-anchor": p.d === "2019-11-29" ? "end" : "middle" }, tt).textContent = new Date(p.d + "T00:00:00Z").toLocaleDateString("en-US", long ? { month: "short", timeZone: "UTC" } : { month: "short", day: "numeric", timeZone: "UTC" }) + (p.d === "2019-11-29" ? " · BF" : ""); } });
   el("path", { class: "line", d: pts.map((p, i) => (i ? "L" : "M") + x(i).toFixed(1) + "," + y(p.v).toFixed(1)).join("") }, svg);
   runs.forEach((r) => { const label = el("text", { x: x((r.from + r.to) / 2), y: T + 14, "text-anchor": "middle", stroke: "var(--sheet)", "stroke-width": 5, "paint-order": "stroke" }, el("g", { class: "tick" }, svg)); label.textContent = W < 560 && r.to - r.from < 5 ? "GAP" : FAULT_LABEL[r.status]; });
   const cross = el("line", { class: "cross", y1: T, y2: H - B, opacity: 0 }, svg), dot = el("circle", { r: 5, fill: "var(--series)", stroke: "var(--sheet)", "stroke-width": 2, opacity: 0 }, svg);
@@ -530,7 +532,7 @@ function renderPrice() {
   const rows = cats.map((cat) => { const t = cell[cat + "|4"], b = cell[cat + "|1"]; if (!t || !b || t[1] < MIN_N || b[1] < MIN_N) return null; return { name: cat, nT: t[1], nB: b[1], ...compareDays(daysOf[cat + "|4"], daysOf[cat + "|1"], true) }; }).filter(Boolean).sort((a, b) => b.d - a.d);
   dotCI(document.getElementById("contrast-chart"), rows, { left: 110, what: "Priciest − cheapest quartile, abandonment", empty: "Too few carts in this window for a within-category comparison.", detail: (r) => `Priciest ${fmtPct(r.p1)} · cheapest ${fmtPct(r.p0)}<br>n ${fmtInt(r.nT)} / ${fmtInt(r.nB)}` });
   const more = rows.filter((r) => r.lo > 0).length, less = rows.filter((r) => r.hi < 0).length;
-  document.getElementById("price-note").textContent = `Quartiles of each product's latest price within its category. In the days shown, the priciest quartile is abandoned more in ${more} of ${rows.length} categories and less in ${less}. Price alone does not explain abandonment.`;
+  document.getElementById("price-note").textContent = `Quartiles of each product's last price of the month within its category. In the days shown, the priciest quartile is abandoned more in ${more} of ${rows.length} categories and less in ${less}. Price alone does not explain abandonment.`;
   const label = opts.find((o) => o[0] === state.pricePeriod)[1];
   table("price-table", ["Category", "Cheapest ¼", "2nd ¼", "3rd ¼", "Priciest ¼", "Carted items (" + label + ")"], cats.map((cat) => [cat, ...[1, 2, 3, 4].map((b) => { const c = cell[cat + "|" + b]; return c ? fmtPct(c[0] / c[1]) : "n/a"; }), fmtInt(byCat[cat])]));
 }

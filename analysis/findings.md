@@ -84,7 +84,7 @@ These are observational results, so each recommendation is a test to run, not a 
 - **Nearby days are correlated,** so even the day-level intervals are somewhat optimistic.
 - **"Session" is the dataset's session ID.** 0.28% end on a later calendar day than they start, and the longest spans 60 days. The median lasts 61 seconds. Sessions are dated by their first event.
 - **There are no order IDs.** "Purchases" are purchase events.
-- **Price bands use each product's latest price,** which may be a Black Friday price.
+- **Price bands use each product's last price of the month,** which in November may be a Black Friday price.
 - **The fault dates were found by looking at this data.** The 10% threshold was then set between the healthy maximum (3.6%) and the faulty minimum (10.6%).
 - **Scope:** one store, two months of 2019. CI runs on synthetic data; these numbers come from the real dataset in Databricks.
 

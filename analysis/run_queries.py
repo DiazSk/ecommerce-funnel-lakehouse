@@ -17,7 +17,8 @@ from typing import Callable
 
 HERE = Path(__file__).resolve().parent
 WAREHOUSE_NAME = "Serverless Starter Warehouse"
-# The Black Friday study covers Oct-Nov 2019; tracking health covers every month.
+# The category and price extracts cover the Black Friday study (Oct-Nov 2019);
+# sessions and tracking health cover every month.
 STUDY_END = "2019-11-30"
 EXTRACTS = {
     "mart_funnel_daily": "select * from workspace.rees46_dbt.mart_funnel_daily "
@@ -27,7 +28,7 @@ EXTRACTS = {
     "sessions_daily": "select session_date, count(*) as sessions, "
     "sum(cast(reached_cart as int)) as carted_sessions, "
     "sum(cast(reached_purchase as int)) as purchased_sessions "
-    f"from workspace.rees46_dbt.fct_sessions where session_date <= '{STUDY_END}' "
+    "from workspace.rees46_dbt.fct_sessions "
     "group by session_date order by session_date",
     # Daily grain, so any window can be chosen after the fact.
     "abandonment_daily": "select p.category_l1, p.price_band, c.cart_date, "

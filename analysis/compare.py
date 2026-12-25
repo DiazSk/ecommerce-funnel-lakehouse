@@ -1,6 +1,6 @@
 """Compare Black Friday week with its baseline, from the committed daily extracts.
 
-Reads analysis/extracts/*.csv and writes analysis/results/q1_*, q2_* and q3_*.
+Reads analysis/extracts/*.csv and writes analysis/results/q1_* to q4_*.
 Needs no Databricks account.
 
 Every interval treats the day, not the session, as the independent unit.
@@ -18,6 +18,13 @@ from scipy import stats
 HERE = Path(__file__).resolve().parent
 MIN_N = 1000  # smallest group compared
 OLD_START, OLD_END = "2019-10-28", "2019-11-24"  # the first published baseline
+
+# December in two halves: did the change outlast Black Friday week?
+AFTER = {
+    "dec_1_14": ("2019-12-01", "2019-12-14"),
+    "dec_15_31": ("2019-12-15", "2019-12-31"),
+}
+BLACK_FRIDAY = ("2019-11-25", "2019-11-30")
 
 Days = list[tuple[int, int]]  # one (hits, units) pair per day
 
@@ -75,6 +82,32 @@ def daily(rows: list[dict], date: str, hits: str, units: str) -> dict[str, tuple
         k, n = out[r[date]]
         out[r[date]] = (k + int(r[hits]), n + int(r[units]))
     return dict(sorted(out.items()))
+
+
+def after_black_friday(metrics: dict[str, dict], base) -> list[dict]:
+    """Each half of December against the baseline and against Black Friday week."""
+
+    def between(window):
+        return lambda d: window[0] <= d <= window[1]
+
+    references = {"baseline": base, "black_friday_week": between(BLACK_FRIDAY)}
+    rows = []
+    for metric, series in metrics.items():
+        for period, window in AFTER.items():
+            days = [v for d, v in series.items() if between(window)(d)]
+            for name, keep in references.items():
+                ref = [v for d, v in series.items() if keep(d)]
+                rows.append(
+                    {
+                        "metric": metric,
+                        "period": period,
+                        "compared_with": name,
+                        **difference(days, ref),
+                        "n": sum(n for _, n in days),
+                        "baseline_n": sum(n for _, n in ref),
+                    }
+                )
+    return rows
 
 
 def results(extracts: Path) -> dict[str, list[dict]]:
@@ -181,6 +214,9 @@ def results(extracts: Path) -> dict[str, list[dict]]:
         "q2_abandonment_by_band": bands,
         "q2_band_contrast": sorted(contrasts, key=lambda r: -r["diff"]),
         "q3_baseline_choice": q3,
+        "q4_after_black_friday": after_black_friday(
+            {m: s for m, s in metrics.items() if m != "cart_abandonment"}, base
+        ),
     }
 
 

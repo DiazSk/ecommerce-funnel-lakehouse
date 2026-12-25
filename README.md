@@ -9,7 +9,7 @@
 📊 [Interactive dashboard](https://diazsk.github.io/ecommerce-funnel-lakehouse/) · 📝 [Findings memo](analysis/findings.md) · 🔁 [How this project evolved](MIGRATION.md)
 
 An end-to-end pipeline on **109.8M real e-commerce events** (REES46, Oct–Nov 2019),
-running entirely on **Databricks Free Edition**: ingestion from Kaggle, PySpark
+running entirely on **Databricks Free Edition**: ingestion from the dataset author's site, PySpark
 into Delta Lake, dbt models and tests, and an analysis layer that reports effect
 sizes with day-level confidence intervals.
 
@@ -17,7 +17,7 @@ sizes with day-level confidence intervals.
 
 ## Architecture
 
-![REES46 pipeline: Kaggle → Unity Catalog volume → raw_events (Delta) → dbt (stg_events, fct_sessions, dimensions, marts) on Databricks Free Edition, then committed daily aggregates → GitHub Pages dashboard](docs/diagrams/architecture.svg)
+![REES46 pipeline: data.rees46.com → Unity Catalog volume → raw_events (Delta) → dbt (stg_events, fct_sessions, dimensions, marts) on Databricks Free Edition, then committed daily aggregates → GitHub Pages dashboard](docs/diagrams/architecture.svg)
 
 <sub>Source: [`docs/diagrams/architecture.html`](docs/diagrams/architecture.html)</sub>
 
@@ -32,7 +32,7 @@ counts don't reconcile, the task fails and keeps the source file for a re-run.
 
 | Layer | Tools |
 |---|---|
-| Source | REES46 clickstream on Kaggle, downloaded with the Kaggle API (`kaggle` 1.6.17) |
+| Source | REES46 clickstream, streamed as gzip from the author's site (`data.rees46.com`) into a Unity Catalog volume; no login needed |
 | Platform | Databricks Free Edition: serverless jobs, Unity Catalog (catalog, schemas, volume), Serverless Starter SQL warehouse |
 | Orchestration | Databricks Workflows job (`ingest → transform → dbt_build`), defined as a Databricks Asset Bundle and deployed with the Databricks CLI |
 | Storage | Delta Lake, partitioned by `event_date`, month-scoped `replaceWhere` overwrites |
@@ -53,7 +53,7 @@ counts don't reconcile, the task fails and keeps the source file for a re-run.
 | `fct_sessions` | session | incremental merge; recomputes every session with events in the loaded month |
 | `fct_purchases` | purchase event | the source has no order IDs |
 | `fct_cart_items` | session × carted product | incremental merge; whether the same session bought it |
-| `dim_products` | product | latest attributes, price quartile within category |
+| `dim_products_monthly` | product × month | that month's category and price quartile; the store re-filed much of its catalog in December, so "latest" attributes would rewrite earlier months |
 | `dim_users` | user | first seen, first purchase |
 | `dim_date` | day | known tracking faults and the two comparison windows |
 | `mart_tracking_health_daily` | day | share of buyers with no cart event; flags faulty days |
@@ -98,12 +98,10 @@ sessions that share the same 19 days are not millions of independent observation
 ```bash
 brew tap databricks/tap && brew install databricks
 databricks auth login --host <your-workspace-url>
-databricks secrets create-scope rees46
-databricks secrets put-secret rees46 kaggle_username
-databricks secrets put-secret rees46 kaggle_key
 databricks bundle deploy
-databricks bundle run rees46_pipeline --params month=2019-10
-databricks bundle run rees46_pipeline --params month=2019-11
+for month in 2019-10 2019-11 2019-12 2020-01 2020-02 2020-03 2020-04; do
+  databricks bundle run rees46_pipeline --params month=$month || break
+done
 python analysis/run_queries.py
 ```
 
