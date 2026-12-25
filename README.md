@@ -25,6 +25,8 @@ The pipeline is one Databricks Workflows job, `rees46_pipeline`, defined as code
 Databricks Asset Bundle (`databricks.yml`, `resources/rees46.yml`). It's a
 **historical backfill replay**, triggered once per month, not a live feed.
 Re-running a month replaces it, and Delta rejects any row dated outside that month.
+Each load is recounted against its source file and recorded in `load_audit`; if the
+counts don't reconcile, the task fails and keeps the source file for a re-run.
 
 ## Tech stack
 
@@ -47,9 +49,10 @@ Re-running a month replaces it, and Delta rejects any row dated outside that mon
 | Model | Grain | Notes |
 |---|---|---|
 | `raw_events` | event | Delta, partitioned by `event_date`, exact duplicates removed |
+| `load_audit` | load | rows read, duplicates dropped and rows written, per run |
 | `fct_sessions` | session | incremental merge; recomputes every session with events in the loaded month |
 | `fct_purchases` | purchase event | the source has no order IDs |
-| `fct_cart_items` | session × carted product | whether the same session bought it |
+| `fct_cart_items` | session × carted product | incremental merge; whether the same session bought it |
 | `dim_products` | product | latest attributes, price quartile within category |
 | `dim_users` | user | first seen, first purchase |
 | `dim_date` | day | known tracking faults and the two comparison windows |
@@ -87,7 +90,8 @@ sessions that share the same 19 days are not millions of independent observation
   a real-data issue: REES46 session IDs can span weeks.
 - **CI** (no cloud credentials): lint, pytest, and a two-month dbt build on local
   Spark + Delta over a **synthetic** fixture, because the dataset's license
-  doesn't allow redistributing rows.
+  doesn't allow redistributing rows. CI also rebuilds the published results and
+  dashboard from the committed extracts, and checks the figures quoted in the docs.
 
 ## Run it
 
@@ -106,7 +110,7 @@ python analysis/run_queries.py
 Rebuild the results, charts and dashboard from the committed extracts, without Databricks:
 
 ```bash
-pip install scipy matplotlib
+pip install -r requirements-dev.txt
 python analysis/compare.py && python analysis/make_charts.py && python analysis/build_site.py
 ```
 
@@ -115,7 +119,7 @@ python analysis/compare.py && python analysis/make_charts.py && python analysis/
 Local Spark + Delta (Java 17), no Databricks account needed:
 
 ```bash
-pip install pyspark==3.5.3 delta-spark==3.2.1 pytest scipy "dbt-core==1.12.5" "dbt-spark[session]==1.11.0"
+pip install -r requirements-dev.txt
 pytest -q
 bash ci/run_dbt_ci.sh
 ```
@@ -130,6 +134,10 @@ See the memo's caveats.
 
 The first version of this project (synthetic data on Postgres) is at tag
 [`v1-postgres-synthetic`](https://github.com/DiazSk/ecommerce-funnel-lakehouse/tree/v1-postgres-synthetic).
+
+## License
+
+Code is under the [MIT License](LICENSE). The dataset is not covered by it.
 
 ## Contact
 
