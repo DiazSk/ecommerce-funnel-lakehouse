@@ -19,6 +19,8 @@ resources:
         Historical backfill replay of the 2019 REES46 dataset, triggered
         manually per month. Re-running a month replaces it.
       max_concurrent_runs: 1
+      email_notifications:
+        on_failure: ${var.alert_emails}
       parameters:
         - name: month
           default: "2019-10"
@@ -32,7 +34,9 @@ resources:
           spec:
             client: "2"
             dependencies:
-              - dbt-databricks>=1.10,<2.0
+              # Same dbt-core as CI (requirements-dev.txt).
+              - dbt-core==1.12.5
+              - dbt-databricks==1.13.2
       tasks:
         - task_key: ingest
           environment_key: default

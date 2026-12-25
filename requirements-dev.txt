@@ -1,0 +1,12 @@
+# Everything CI and local development need (Python 3.11, Java 17).
+# Spark and Delta match the versions in ci/profiles.yml.
+pyspark==3.5.3
+delta-spark==3.2.1
+dbt-core==1.12.5
+dbt-spark[session]==1.11.0
+matplotlib==3.11.2
+scipy==1.17.1
+pytest==9.2.0
+black==26.5.1
+isort==9.0.1
+flake8==7.4.1
