@@ -1,15 +1,16 @@
-"""Databricks job task 1: download one month of REES46 into the landing volume.
+"""Databricks job task 1: stream one month of REES46 into the landing volume.
 
-A historical backfill replay: the job is triggered manually per month.
-Skips the download if the CSV or its Kaggle .zip is already in the volume.
+A historical backfill replay: the job is triggered manually per month. The
+source is the dataset author's own host, so no account or credential is needed.
+Skips the download if the month's CSV is already in the volume.
 """
 
 import argparse
+import gzip
 import os
 import shutil
-import subprocess
 import sys
-import zipfile
+import urllib.request
 import zlib
 from pathlib import Path
 
@@ -20,45 +21,25 @@ sys.path.insert(0, _here)
 
 from rees46_transform import MONTH_FILES  # noqa: E402
 
-DATASET = "mkechinov/ecommerce-behavior-data-from-multi-category-store"
-SECRET_SCOPE = "rees46"
+SOURCE = "https://data.rees46.com/datasets/marketplace"
 
 
-def locate_csv(data_dir: Path, filename: str) -> Path:
-    """Return the extracted CSV, unzipping Kaggle's .zip download if needed."""
-    csv = data_dir / filename
-    archive = data_dir / f"{filename}.zip"
-    if csv.exists():
-        return csv
-    if not archive.exists():
-        raise FileNotFoundError(f"neither {csv} nor {archive} exists")
-    # Extract to a temporary name and rename only when complete, so an
-    # interrupted or corrupt extraction never leaves a partial CSV that a
-    # re-run would load as the whole month.
-    partial = data_dir / f"{filename}.partial"
+def fetch_csv(url: str, csv: Path) -> None:
+    """Download a .csv.gz and write it, decompressed, to csv.
+
+    Writes to a temporary name and renames only when complete. gzip checks the
+    length and checksum at the end of the stream, so a dropped connection or a
+    corrupt byte raises, and a re-run never loads a partial month as whole.
+    """
+    partial = csv.with_name(csv.name + ".partial")
     try:
-        with zipfile.ZipFile(archive) as z, z.open(filename) as src:
-            with open(partial, "wb") as dst:
+        with urllib.request.urlopen(url, timeout=60) as response:
+            with gzip.open(response) as src, open(partial, "wb") as dst:
                 shutil.copyfileobj(src, dst, length=16 * 1024 * 1024)
-    except (zipfile.BadZipFile, zlib.error, EOFError) as e:
+    except (OSError, EOFError, zlib.error) as e:
         partial.unlink(missing_ok=True)
-        archive.unlink()
-        raise RuntimeError(
-            f"{archive} was incomplete and has been removed; re-run to download again"
-        ) from e
+        raise RuntimeError(f"download of {url} failed; re-run to try again") from e
     os.replace(partial, csv)
-    return csv
-
-
-def kaggle_env() -> dict[str, str]:
-    """Kaggle CLI credentials from the Databricks secret scope."""
-    from databricks.sdk.runtime import dbutils
-
-    return {
-        **os.environ,
-        "KAGGLE_USERNAME": dbutils.secrets.get(SECRET_SCOPE, "kaggle_username"),
-        "KAGGLE_KEY": dbutils.secrets.get(SECRET_SCOPE, "kaggle_key"),
-    }
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -67,28 +48,9 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--volume-dir", required=True)
     args = parser.parse_args(argv)
 
-    data_dir = Path(args.volume_dir)
-    filename = MONTH_FILES[args.month]
-    if (
-        not (data_dir / filename).exists()
-        and not (data_dir / f"{filename}.zip").exists()
-    ):
-        subprocess.run(
-            [
-                "kaggle",
-                "datasets",
-                "download",
-                "-d",
-                DATASET,
-                "-f",
-                filename,
-                "-p",
-                str(data_dir),
-            ],
-            check=True,
-            env=kaggle_env(),
-        )
-    csv = locate_csv(data_dir, filename)
+    csv = Path(args.volume_dir) / MONTH_FILES[args.month]
+    if not csv.exists():
+        fetch_csv(f"{SOURCE}/{csv.name}.gz", csv)
     print(f"{args.month}: {csv} ({csv.stat().st_size} bytes)")
 
 

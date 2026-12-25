@@ -17,20 +17,25 @@ from typing import Callable
 
 HERE = Path(__file__).resolve().parent
 WAREHOUSE_NAME = "Serverless Starter Warehouse"
+# The Black Friday study covers Oct-Nov 2019; tracking health covers every month.
+STUDY_END = "2019-11-30"
 EXTRACTS = {
     "mart_funnel_daily": "select * from workspace.rees46_dbt.mart_funnel_daily "
-    "order by session_date, category_l1",
+    f"where session_date <= '{STUDY_END}' order by session_date, category_l1",
     # Session grain (mart_funnel_daily is session x category), for the
     # dashboard's all-categories funnel so it matches q1_overall exactly.
     "sessions_daily": "select session_date, count(*) as sessions, "
     "sum(cast(reached_cart as int)) as carted_sessions, "
     "sum(cast(reached_purchase as int)) as purchased_sessions "
-    "from workspace.rees46_dbt.fct_sessions group by session_date order by session_date",
+    f"from workspace.rees46_dbt.fct_sessions where session_date <= '{STUDY_END}' "
+    "group by session_date order by session_date",
     # Daily grain, so any window can be chosen after the fact.
     "abandonment_daily": "select p.category_l1, p.price_band, c.cart_date, "
     "count(*) as carted_items, sum(1 - c.purchased) as abandoned_items "
     "from workspace.rees46_dbt.fct_cart_items c "
-    "join workspace.rees46_dbt.dim_products p on c.product_id = p.product_id "
+    "join workspace.rees46_dbt.dim_products_monthly p on c.product_id = p.product_id "
+    "and date_trunc('MONTH', c.cart_date) = p.month_start "
+    f"where c.cart_date <= '{STUDY_END}' "
     "group by p.category_l1, p.price_band, c.cart_date "
     "order by c.cart_date, p.category_l1, p.price_band",
     # Source health per day, with the tracking status and analysis window of each.

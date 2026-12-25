@@ -22,12 +22,6 @@ models:
     columns:
       - name: event_key
         data_tests: [unique, not_null]
-      - name: product_id
-        data_tests:
-          - relationships:
-              arguments:
-                to: ref('dim_products')
-                field: product_id
       - name: user_session
         data_tests:
           - relationships:
@@ -35,11 +29,16 @@ models:
                 to: ref('fct_sessions')
                 field: user_session
 
-  - name: dim_products
-    description: Latest attributes per product (Type 1); price_band = price quartile within category_l1.
+  - name: dim_products_monthly
+    description: >
+      Product attributes per month (incremental, one month at a time);
+      price_band = price quartile within category_l1 that month. Join on
+      product_id and the month of the event.
     columns:
       - name: product_id
-        data_tests: [unique, not_null]
+        data_tests: [not_null]
+      - name: month_start
+        data_tests: [not_null]
       - name: price_band
         data_tests:
           - accepted_values:
@@ -85,12 +84,6 @@ models:
         data_tests: [not_null]
       - name: cart_date
         data_tests: [not_null]
-      - name: product_id
-        data_tests:
-          - relationships:
-              arguments:
-                to: ref('dim_products')
-                field: product_id
 
   - name: mart_tracking_health_daily
     description: >
@@ -147,13 +140,15 @@ unit_tests:
         rows:
           - {user_session: a, product_id: 1, cart_date: 2019-11-26, purchased: 0}
           - {user_session: b, product_id: 1, cart_date: 2019-11-12, purchased: 0}
-      - input: ref('dim_products')
+      - input: ref('dim_products_monthly')
         rows:
-          - {product_id: 1, category_l1: electronics, price_band: 2}
+          - {product_id: 1, month_start: 2019-11-01, category_l1: electronics, price_band: 2}
+          # Re-filed the next month: November's carts must not follow it.
+          - {product_id: 1, month_start: 2019-12-01, category_l1: construction, price_band: 4}
     expect:
       rows:
-        - {week_start: 2019-11-25, is_black_friday_week: true}
-        - {week_start: 2019-11-11, is_black_friday_week: false}
+        - {category_l1: electronics, price_band: 2, week_start: 2019-11-25, is_black_friday_week: true}
+        - {category_l1: electronics, price_band: 2, week_start: 2019-11-11, is_black_friday_week: false}
   - name: fct_cart_items_one_row_per_carted_product
     model: fct_cart_items
     overrides:
@@ -245,3 +240,18 @@ unit_tests:
         - {date_day: 2019-11-08, tracking_status: broken, analysis_period: null}
         - {date_day: 2019-11-09, tracking_status: ok, analysis_period: baseline}
         - {date_day: 2019-11-10, tracking_status: ok, analysis_period: black_friday_week}
+  - name: dim_products_monthly_keeps_each_months_category
+    model: dim_products_monthly
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('stg_events')
+        rows:
+          - {event_key: a, product_id: 1, event_date: 2019-11-03, event_time: "2019-11-03 10:00:00", category_l1: electronics, price: 500.00}
+          - {event_key: b, product_id: 1, event_date: 2019-11-20, event_time: "2019-11-20 10:00:00", category_l1: electronics, price: 450.00}
+          - {event_key: c, product_id: 1, event_date: 2019-12-01, event_time: "2019-12-01 10:00:00", category_l1: construction, price: 480.00}
+    expect:
+      rows:
+        - {product_id: 1, month_start: 2019-11-01, category_l1: electronics, price: 450.00}
+        - {product_id: 1, month_start: 2019-12-01, category_l1: construction, price: 480.00}

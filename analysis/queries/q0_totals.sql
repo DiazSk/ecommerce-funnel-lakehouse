@@ -7,3 +7,4 @@ select
     min(event_date) as first_day,
     max(event_date) as last_day
 from workspace.rees46.raw_events
+where event_date <= '2019-11-30'

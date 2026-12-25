@@ -11,7 +11,7 @@ vars:
   raw_schema: rees46              # schema holding raw_events (same catalog)
   load_month: null                # YYYY-MM just loaded; scopes the incremental rebuild
   data_start: "2019-10-01"
-  data_end: "2019-11-30"
+  data_end: "2020-04-30"
   black_friday_week_start: "2019-11-25"
   black_friday_week_end: "2019-11-30"
   baseline_start: "2019-11-08"

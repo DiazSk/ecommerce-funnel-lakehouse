@@ -6,3 +6,4 @@ select
     max(datediff(session_end, session_start)) as max_span_days,
     percentile_approx(unix_timestamp(session_end) - unix_timestamp(session_start), 0.5) as median_seconds
 from workspace.rees46_dbt.fct_sessions
+where session_date <= '2019-11-30'

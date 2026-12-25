@@ -19,7 +19,15 @@ from pyspark.sql.types import (
     StructType,
 )
 
-MONTH_FILES = {"2019-10": "2019-Oct.csv", "2019-11": "2019-Nov.csv"}
+MONTH_FILES = {
+    "2019-10": "2019-Oct.csv",
+    "2019-11": "2019-Nov.csv",
+    "2019-12": "2019-Dec.csv",
+    "2020-01": "2020-Jan.csv",
+    "2020-02": "2020-Feb.csv",
+    "2020-03": "2020-Mar.csv",
+    "2020-04": "2020-Apr.csv",
+}
 
 RAW_SCHEMA = StructType(
     [
