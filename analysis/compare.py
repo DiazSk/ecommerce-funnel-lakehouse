@@ -130,6 +130,12 @@ def results(extracts: Path) -> dict[str, list[dict]]:
         for m, s in metrics.items()
         for name, keep in baselines.items()
     ]
+    # Purchase events were logged normally in October, so October is a fair
+    # baseline for purchases (not for anything that counts carts).
+    october = {"metric": "purchase_rate", "baseline": "october"}
+    q3.append(
+        {**october, **compare(metrics["purchase_rate"], lambda d: d < "2019-11-01")}
+    )
 
     by_category = []
     for cat in sorted({r["category_l1"] for r in funnel}):

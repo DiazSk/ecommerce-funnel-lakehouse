@@ -22,7 +22,7 @@ vars:
     - {start: "2019-11-14", end: "2019-11-17", status: purchase_events_displaced}
   # mart_tracking_health_daily flags
   tracking_min_volume: 1000
-  max_share_buyers_without_cart: 0.3
+  max_share_buyers_without_cart: 0.1   # ~1% on healthy days, 3.6% on Black Friday, >10% on faulty ones
 
 models:
   rees46:

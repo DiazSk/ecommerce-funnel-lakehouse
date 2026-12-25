@@ -1,16 +1,18 @@
-"""Render the memo's two charts from analysis/results/*.csv.
+"""Render the memo's charts from analysis/results/ and analysis/extracts/.
 
-Each chart is one series: the estimated difference per category with its 95%
+The two comparison charts each show one series: the estimated difference per category with its 95%
 CI. A filled dot means the CI excludes zero; a hollow dot means no detectable
 change. Shape carries that distinction, so the chart doesn't rely on color.
 """
 
 import csv
+from datetime import date
 from pathlib import Path
 
 import matplotlib
 
 matplotlib.use("Agg")
+import matplotlib.dates as mdates  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 
@@ -25,8 +27,8 @@ TEXT_2 = "#52514e"
 RULE = "#c3c2b7"
 
 
-def read(name: str) -> list[dict]:
-    with (HERE / "results" / f"{name}.csv").open() as f:
+def read(name: str, folder: str = "results") -> list[dict]:
+    with (HERE / folder / f"{name}.csv").open() as f:
         return list(csv.DictReader(f))
 
 
@@ -129,21 +131,71 @@ def diff_chart(rows, title, subtitle, xlabel, out):
     print(f"analysis/charts/{out}")
 
 
+def tracking_chart() -> None:
+    """The evidence for the Nov 8 break: buyers with no cart event, per day."""
+    # Nov 15 has a single buying session, so its share means nothing.
+    health = read("tracking_health_daily", "extracts")
+    rows = [r for r in health if int(r["buying_sessions"]) >= 1000]
+    days = [date.fromisoformat(r["event_date"]) for r in rows]
+    fig, ax = plt.subplots(figsize=(8, 3.4), facecolor=SURFACE)
+    ax.set_facecolor(SURFACE)
+    ax.plot(
+        days,
+        [100 * float(r["share_buyers_without_cart"]) for r in rows],
+        color=SERIES,
+        lw=2,
+    )
+    ax.axvspan(date(2019, 11, 14), date(2019, 11, 17), color=RULE, alpha=0.4, lw=0)
+    ax.annotate(
+        "Nov 14–17\npurchase gap",
+        (date(2019, 11, 15), 24),
+        ha="center",
+        fontsize=8,
+        color=TEXT_2,
+    )
+    ax.annotate(
+        "Nov 8: carts\nlogged fully",
+        (date(2019, 11, 9), 58),
+        fontsize=8,
+        color=TEXT_2,
+    )
+    ax.set_ylim(0, 80)
+    ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%b %-d"))
+    ax.tick_params(colors=TEXT_2, labelsize=8, length=0)
+    ax.grid(axis="y", color=RULE, linewidth=0.5, alpha=0.6)
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    ax.spines["bottom"].set_color(RULE)
+    ax.set_title(
+        "Buying sessions with no cart event, per day",
+        loc="left",
+        fontsize=11.5,
+        fontweight="bold",
+        color=TEXT,
+    )
+    fig.tight_layout()
+    fig.savefig(HERE / "charts" / "q0_cart_tracking.png", dpi=160, facecolor=SURFACE)
+    plt.close(fig)
+    print("analysis/charts/q0_cart_tracking.png")
+
+
 def main() -> None:
     diff_chart(
         read("q1_category_black_friday"),
-        "Most categories converted a little better on Black Friday week",
-        "Change vs the prior 4 weeks (Nov 14–17 tracking gap excluded) · session × category · 95% CI",
+        "Most categories converted better than in the weeks just before",
+        "Black Friday week vs Nov 8–24, fully tracked days only · session × category · 95% CI",
         "Difference in purchase rate (percentage points)",
         "q1_purchase_rate_black_friday.png",
     )
     diff_chart(
         read("q2_band_contrast"),
         "Pricier items are usually abandoned less, not more",
-        "Abandonment, top price quartile minus bottom, within each category · Nov 14–17 excluded · 95% CI",
+        "Abandonment, top price quartile minus bottom, within each category · fully tracked days · 95% CI",
         "Top-quartile minus bottom-quartile abandonment (percentage points)",
         "q2_abandonment_price_band.png",
     )
+    tracking_chart()
 
 
 if __name__ == "__main__":

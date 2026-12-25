@@ -21,16 +21,19 @@ with confidence intervals.
 | Transform | Python loaders | PySpark with a month-scoped `replaceWhere` guard |
 | Models | dbt on Postgres | dbt on Databricks SQL; incremental sessions |
 | CI | dbt on a seeded Postgres | dbt on local Spark + Delta with a synthetic fixture |
-| Output | Metabase dashboards | Memo with effect sizes and CIs, GitHub Pages dashboard |
+| Output | Metabase dashboards | Memo with effect sizes and day-level CIs, GitHub Pages dashboard |
 
 ## What real data surfaced
-Two issues that synthetic data could never have produced:
+Three issues that synthetic data could never have produced:
 - **Session IDs span weeks.** A dbt test comparing the incremental `fct_sessions`
   with a from-scratch aggregation found 2,951 stale sessions. The model now
   recomputes every session with events in the loaded month.
 - **A tracking gap on Nov 14–17.** On Nov 15 the store logged 468,262 carts and no
-  purchases, and left in the baseline, those four days reversed all three headline Black Friday
-  findings. The analysis excludes them, and the dashboard lets you put them back in.
+  purchases. V2 found this one and excluded it.
+- **A change in cart logging on Nov 8.** V2 missed this one, and its first headline
+  (+2.5 pp cart reach) was too high because of it. A later review of the daily
+  numbers found it. The corrected figure is +1.4 pp, and a daily check on the
+  funnel's shape now covers both faults.
 
 ## Platform history
 The first V2 design targeted AWS (S3 + Athena), then Azure (ADLS + Azure SQL).
