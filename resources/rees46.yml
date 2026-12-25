@@ -57,11 +57,6 @@ resources:
             - task_key: ingest
           environment_key: default
           timeout_seconds: 3600
-          # Only the download is worth retrying: it depends on the network, and
-          # a corrupt archive is removed so the retry fetches it again.
-          max_retries: 2
-          min_retry_interval_millis: 60000
-          timeout_seconds: 3600
           spark_python_task:
             python_file: ../src/transform_task.py
             parameters:
