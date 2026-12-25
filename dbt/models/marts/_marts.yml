@@ -156,6 +156,9 @@ unit_tests:
         - {week_start: 2019-11-11, is_black_friday_week: false}
   - name: fct_cart_items_one_row_per_carted_product
     model: fct_cart_items
+    overrides:
+      macros:
+        is_incremental: false
     given:
       - input: ref('stg_events')
         rows:

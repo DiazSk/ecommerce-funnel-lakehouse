@@ -36,6 +36,11 @@ resources:
       tasks:
         - task_key: ingest
           environment_key: default
+          # Only the download is worth retrying: it depends on the network, and
+          # a corrupt archive is removed so the retry fetches it again.
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          timeout_seconds: 3600
           spark_python_task:
             python_file: ../src/ingest_task.py
             parameters:
@@ -47,6 +52,12 @@ resources:
           depends_on:
             - task_key: ingest
           environment_key: default
+          timeout_seconds: 3600
+          # Only the download is worth retrying: it depends on the network, and
+          # a corrupt archive is removed so the retry fetches it again.
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          timeout_seconds: 3600
           spark_python_task:
             python_file: ../src/transform_task.py
             parameters:
@@ -56,10 +67,15 @@ resources:
               - /Volumes/${var.catalog}/${var.schema}/landing
               - --table
               - ${var.catalog}.${var.schema}.raw_events
+              - --audit-table
+              - ${var.catalog}.${var.schema}.load_audit
+              - --run-id
+              - "{{job.run_id}}"
         - task_key: dbt_build
           depends_on:
             - task_key: transform
           environment_key: dbt
+          timeout_seconds: 3600
           dbt_task:
             project_directory: ../dbt
             warehouse_id: ${var.warehouse_id}
