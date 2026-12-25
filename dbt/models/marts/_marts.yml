@@ -56,6 +56,15 @@ models:
     columns:
       - name: date_day
         data_tests: [unique, not_null]
+      - name: tracking_status
+        description: ok, or the known source fault that day falls in (var tracking_faults).
+        data_tests: [not_null]
+      - name: analysis_period
+        description: baseline or black_friday_week when the day is fully tracked; null otherwise.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [baseline, black_friday_week]
 
   - name: mart_funnel_daily
     description: >
@@ -67,6 +76,31 @@ models:
       - name: session_date
         description: Date the session started (not the date of each event).
         data_tests: [not_null]
+  - name: fct_cart_items
+    description: >
+      One row per product carted in a session, dated by its first cart event.
+      Purchases without a cart event are not here: the item was never carted.
+    columns:
+      - name: user_session
+        data_tests: [not_null]
+      - name: cart_date
+        data_tests: [not_null]
+      - name: product_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: product_id
+
+  - name: mart_tracking_health_daily
+    description: >
+      One row per day: is the source recording every funnel stage?
+      share_buyers_without_cart is the share of sessions started that day that
+      bought something but have no cart event at all.
+    columns:
+      - name: event_date
+        data_tests: [unique, not_null]
+
   - name: mart_cart_abandonment
     description: >
       Cart abandonment per category, price band and week. An item is a product
@@ -109,10 +143,10 @@ unit_tests:
       vars:
         black_friday_week_start: "2019-11-29"
     given:
-      - input: ref('stg_events')
+      - input: ref('fct_cart_items')
         rows:
-          - {user_session: a, product_id: 1, event_type: cart, event_date: 2019-11-26}
-          - {user_session: b, product_id: 1, event_type: cart, event_date: 2019-11-12}
+          - {user_session: a, product_id: 1, cart_date: 2019-11-26, purchased: 0}
+          - {user_session: b, product_id: 1, cart_date: 2019-11-12, purchased: 0}
       - input: ref('dim_products')
         rows:
           - {product_id: 1, category_l1: electronics, price_band: 2}
@@ -120,3 +154,91 @@ unit_tests:
       rows:
         - {week_start: 2019-11-25, is_black_friday_week: true}
         - {week_start: 2019-11-11, is_black_friday_week: false}
+  - name: fct_cart_items_one_row_per_carted_product
+    model: fct_cart_items
+    given:
+      - input: ref('stg_events')
+        rows:
+          # Carted twice across midnight, then bought: one row, first cart date.
+          - {user_session: a, product_id: 1, event_type: cart, event_date: 2019-11-26}
+          - {user_session: a, product_id: 1, event_type: cart, event_date: 2019-11-27}
+          - {user_session: a, product_id: 1, event_type: purchase, event_date: 2019-11-27}
+          # Carted, while a different product was bought: abandoned.
+          - {user_session: a, product_id: 2, event_type: cart, event_date: 2019-11-26}
+          # Bought without a cart event, viewed only, no session: not carted.
+          - {user_session: b, product_id: 1, event_type: purchase, event_date: 2019-11-26}
+          - {user_session: b, product_id: 2, event_type: view, event_date: 2019-11-26}
+          - {user_session: null, product_id: 1, event_type: cart, event_date: 2019-11-26}
+    expect:
+      rows:
+        - {user_session: a, product_id: 1, cart_date: 2019-11-26, purchased: 1}
+        - {user_session: a, product_id: 2, cart_date: 2019-11-26, purchased: 0}
+  - name: tracking_health_counts_buyers_without_cart_events
+    model: mart_tracking_health_daily
+    given:
+      - input: ref('stg_events')
+        rows:
+          - {event_type: cart, event_date: 2019-11-07}
+          - {event_type: purchase, event_date: 2019-11-07}
+          - {event_type: purchase, event_date: 2019-11-07}
+          - {event_type: view, event_date: 2019-11-08}
+      - input: ref('fct_sessions')
+        rows:
+          - {user_session: a, session_date: 2019-11-07, carts: 1, purchases: 1}
+          - {user_session: b, session_date: 2019-11-07, carts: 0, purchases: 1}
+          - {user_session: c, session_date: 2019-11-07, carts: 3, purchases: 0}
+          - {user_session: d, session_date: 2019-11-08, carts: 0, purchases: 0}
+    expect:
+      rows:
+        - {event_date: 2019-11-07, events: 3, carts: 1, purchases: 2, buying_sessions: 2, buying_sessions_without_cart: 1, share_buyers_without_cart: 0.5}
+        - {event_date: 2019-11-08, events: 1, carts: 0, purchases: 0, buying_sessions: 0, buying_sessions_without_cart: 0, share_buyers_without_cart: null}
+  - name: tracking_health_flags_fire_on_faults_and_stay_quiet_otherwise
+    model: mart_tracking_health_daily
+    overrides:
+      vars:
+        tracking_min_volume: 2
+        max_share_buyers_without_cart: 0.3
+    given:
+      - input: ref('stg_events')
+        rows:
+          - {event_type: purchase, event_date: 2019-11-07}
+          - {event_type: purchase, event_date: 2019-11-08}
+          - {event_type: cart, event_date: 2019-11-15}
+          - {event_type: cart, event_date: 2019-11-15}
+          - {event_type: cart, event_date: 2019-11-16}
+          - {event_type: purchase, event_date: 2019-11-18}
+      - input: ref('fct_sessions')
+        rows:
+          # Nov 7: half the buyers have no cart event. Nov 8: none of them.
+          - {user_session: a, session_date: 2019-11-07, carts: 0, purchases: 1}
+          - {user_session: b, session_date: 2019-11-07, carts: 1, purchases: 1}
+          - {user_session: c, session_date: 2019-11-08, carts: 1, purchases: 1}
+          - {user_session: d, session_date: 2019-11-08, carts: 1, purchases: 1}
+          # Nov 18: a single buyer is below the volume floor.
+          - {user_session: e, session_date: 2019-11-18, carts: 0, purchases: 1}
+    expect:
+      rows:
+        - {event_date: 2019-11-07, is_cart_tracking_incomplete: true, is_purchase_tracking_down: false}
+        - {event_date: 2019-11-08, is_cart_tracking_incomplete: false, is_purchase_tracking_down: false}
+        - {event_date: 2019-11-15, is_cart_tracking_incomplete: false, is_purchase_tracking_down: true}
+        - {event_date: 2019-11-16, is_cart_tracking_incomplete: false, is_purchase_tracking_down: false}
+        - {event_date: 2019-11-18, is_cart_tracking_incomplete: false, is_purchase_tracking_down: false}
+  - name: dim_date_analysis_periods_exclude_tracking_faults
+    model: dim_date
+    overrides:
+      vars:
+        data_start: "2019-11-07"
+        data_end: "2019-11-10"
+        baseline_start: "2019-11-07"
+        baseline_end: "2019-11-09"
+        black_friday_week_start: "2019-11-10"
+        black_friday_week_end: "2019-11-10"
+        tracking_faults:
+          - {start: "2019-11-08", end: "2019-11-08", status: broken}
+    given: []
+    expect:
+      rows:
+        - {date_day: 2019-11-07, tracking_status: ok, analysis_period: baseline}
+        - {date_day: 2019-11-08, tracking_status: broken, analysis_period: null}
+        - {date_day: 2019-11-09, tracking_status: ok, analysis_period: baseline}
+        - {date_day: 2019-11-10, tracking_status: ok, analysis_period: black_friday_week}

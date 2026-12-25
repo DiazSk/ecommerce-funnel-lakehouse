@@ -15,3 +15,8 @@ rees46:
         spark.jars.packages: io.delta:delta-spark_2.12:3.2.1
         spark.sql.session.timeZone: UTC
         spark.sql.warehouse.dir: "{{ env_var('SPARK_WAREHOUSE_DIR') }}"
+        # Fixture-sized data: the defaults (200 shuffle and 50 Delta snapshot
+        # partitions) only add overhead.
+        spark.sql.shuffle.partitions: "1"
+        spark.databricks.delta.snapshotPartitions: "1"
+        spark.ui.enabled: "false"

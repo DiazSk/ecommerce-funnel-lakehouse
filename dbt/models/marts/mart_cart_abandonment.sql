@@ -1,25 +1,12 @@
-with session_product as (
-    select
-        user_session,
-        product_id,
-        min(case when event_type = 'cart' then event_date end) as cart_date,
-        max(case when event_type = 'cart' then 1 else 0 end) as carted,
-        max(case when event_type = 'purchase' then 1 else 0 end) as purchased
-    from {{ ref('stg_events') }}
-    where user_session is not null
-    group by user_session, product_id
-),
-
-carted as (
+with carted as (
     select
         p.category_l1,
         p.price_band,
-        cast(date_trunc('WEEK', sp.cart_date) as date) as week_start,
-        sp.purchased
-    from session_product sp
+        cast(date_trunc('WEEK', c.cart_date) as date) as week_start,
+        c.purchased
+    from {{ ref('fct_cart_items') }} c
     join {{ ref('dim_products') }} p
-        on sp.product_id = p.product_id
-    where sp.carted = 1
+        on c.product_id = p.product_id
 )
 
 select
