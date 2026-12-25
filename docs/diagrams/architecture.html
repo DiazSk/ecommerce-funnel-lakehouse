@@ -17,7 +17,7 @@ svg{width:100%;min-width:1392px;display:block}
 <div class="diagram-container">
 <svg viewBox="0 176 1392 404" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="architecture-title architecture-desc">
 <title id="architecture-title">REES46 pipeline on Databricks Free Edition</title>
-<desc id="architecture-desc">Kaggle REES46 events are ingested into a Unity Catalog volume, written to the raw_events Delta table by PySpark, modelled by dbt into an incremental fct_sessions table, dimensions and marts, then queried into committed results that build the GitHub Pages dashboard.</desc>
+<desc id="architecture-desc">REES46 events are streamed into a Unity Catalog volume, written to the raw_events Delta table by PySpark, modelled by dbt into an incremental fct_sessions table, dimensions and marts, then exported as committed daily aggregates that build the GitHub Pages dashboard.</desc>
 <defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4F5156"/></marker></defs>
 <rect x="0" y="176" width="1392" height="404" fill="#F5F4F6"/>
 <rect x="216" y="200" width="960" height="308" rx="8" fill="rgba(22,24,26,0.02)" stroke="rgba(22,24,26,0.12)" stroke-width="0.8"/>
@@ -40,13 +40,13 @@ svg{width:100%;min-width:1392px;display:block}
 <rect x="379.0" y="340" width="46" height="12" rx="2" fill="#F5F4F6"/><text x="402" y="349" fill="#6B6D72" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">PYSPARK</text>
 <rect x="572.0" y="340" width="52" height="12" rx="2" fill="#F5F4F6"/><text x="598" y="349" fill="#6B6D72" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">DBT TASK</text>
 <rect x="1292" y="354" width="80" height="12" rx="2" fill="#F5F4F6"/><text x="1296" y="363" fill="#6B6D72" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">BUILD_SITE.PY</text>
-<g data-node="Kaggle REES46">
+<g data-node="REES46">
   <rect x="40" y="328" width="136" height="64" rx="6" fill="#F5F4F6"/>
   <rect x="40" y="328" width="136" height="64" rx="6" fill="rgba(22,24,26,0.03)" stroke="rgba(22,24,26,0.30)" stroke-width="1"/>
   <rect x="48" y="334" width="28" height="12" rx="2" fill="none" stroke="rgba(22,24,26,0.30)" stroke-opacity="0.5" stroke-width="0.8"/>
   <text x="62.0" y="343" fill="#6B6D72" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SRC</text>
-  <text x="108.0" y="368" fill="#16181A" font-size="12" font-weight="600" font-family="'Schibsted Grotesk', system-ui, sans-serif" text-anchor="middle">Kaggle REES46</text>
-  <text x="108.0" y="382" fill="#4F5156" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Kaggle API · 2 CSVs</text>
+  <text x="108.0" y="368" fill="#16181A" font-size="12" font-weight="600" font-family="'Schibsted Grotesk', system-ui, sans-serif" text-anchor="middle">REES46</text>
+  <text x="108.0" y="382" fill="#4F5156" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">HTTPS · 7 months</text>
 </g>
 <g data-node="Landing">
   <rect x="236" y="328" width="136" height="64" rx="6" fill="#F5F4F6"/>
@@ -94,15 +94,15 @@ svg{width:100%;min-width:1392px;display:block}
   <rect x="1028" y="334" width="32" height="12" rx="2" fill="none" stroke="#16181A" stroke-opacity="0.5" stroke-width="0.8"/>
   <text x="1044.0" y="343" fill="#6B6D72" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">MART</text>
   <text x="1088.0" y="368" fill="#16181A" font-size="12" font-weight="600" font-family="'Schibsted Grotesk', system-ui, sans-serif" text-anchor="middle">Marts</text>
-  <text x="1088.0" y="382" fill="#4F5156" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">funnel · abandonment</text>
+  <text x="1088.0" y="382" fill="#4F5156" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">funnel · cart · health</text>
 </g>
 <g data-node="Analysis">
   <rect x="1216" y="232" width="136" height="64" rx="6" fill="#F5F4F6"/>
   <rect x="1216" y="232" width="136" height="64" rx="6" fill="#ffffff" stroke="#16181A" stroke-width="1"/>
   <rect x="1224" y="238" width="28" height="12" rx="2" fill="none" stroke="#16181A" stroke-opacity="0.5" stroke-width="0.8"/>
-  <text x="1238.0" y="247" fill="#6B6D72" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SQL</text>
+  <text x="1238.0" y="247" fill="#6B6D72" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">PY</text>
   <text x="1284.0" y="272" fill="#16181A" font-size="12" font-weight="600" font-family="'Schibsted Grotesk', system-ui, sans-serif" text-anchor="middle">Analysis</text>
-  <text x="1284.0" y="286" fill="#4F5156" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">results CSV → memo</text>
+  <text x="1284.0" y="286" fill="#4F5156" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">daily CSVs → memo</text>
 </g>
 <g data-node="Dashboard">
   <rect x="1216" y="424" width="136" height="64" rx="6" fill="#F5F4F6"/>
