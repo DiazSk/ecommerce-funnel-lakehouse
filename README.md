@@ -2,13 +2,15 @@
 
 [![CI](https://github.com/DiazSk/ecommerce-funnel-lakehouse/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/DiazSk/ecommerce-funnel-lakehouse/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush)
 
-**A silent change in cart tracking inflated this project's first headline by about 75%.** Until Nov 7, 2019, most buying sessions in the source had no cart event: 67.2% that day. On Nov 8 it was 0.9%: cart events quadrupled overnight while total events rose 5%. A baseline that crossed that date put Black Friday week's cart lift at +2.5 pp.
+**A silent change in cart tracking inflated this project's first headline by about 75%.** Until Nov 7, 2019, most buying sessions in the source had no cart event: 67.1% that day. On Nov 8 it was 0.7%: cart events quadrupled overnight while total events rose 5%. A baseline that crossed that date put Black Friday week's cart lift at +2.5 pp.
 
-**On fully tracked days the lift is +1.4 pp** (10.3% → 11.7% of sessions reached the cart, 95% CI +0.55 to +2.28), and shoppers with a cart bought about as often as before. The pipeline now measures tracking health every day and warns when the funnel's shape breaks. The memo includes [the correction](analysis/findings.md).
+**On fully tracked days the lift is +1.45 pp** (10.3% → 11.8% of sessions reached the cart, 95% CI +0.56 to +2.33), and shoppers with a cart bought about as often as before. It didn't fade in December, so it looks like the start of the holiday season rather than a Black Friday effect. The memo includes [the correction](analysis/findings.md).
+
+**The pipeline now checks tracking health every day, and those checks were tested on data they had never seen.** With thresholds committed first, five more months were loaded: the checks caught 5 of 20 faulty days with no false alarms. The misses exposed two blind spots, which are now covered.
 
 📊 [Interactive dashboard](https://diazsk.github.io/ecommerce-funnel-lakehouse/) · 📝 [Findings memo](analysis/findings.md) · 🔁 [How this project evolved](MIGRATION.md)
 
-An end-to-end pipeline on **109.8M real e-commerce events** (REES46, Oct–Nov 2019),
+An end-to-end pipeline on **410.3M real e-commerce events** (REES46, Oct 2019 – Apr 2020),
 running entirely on **Databricks Free Edition**: ingestion from the dataset author's site, PySpark
 into Delta Lake, dbt models and tests, and an analysis layer that reports effect
 sizes with day-level confidence intervals.
@@ -55,15 +57,16 @@ counts don't reconcile, the task fails and keeps the source file for a re-run.
 | `fct_cart_items` | session × carted product | incremental merge; whether the same session bought it |
 | `dim_products_monthly` | product × month | that month's category and price quartile; the store re-filed much of its catalog in December, so "latest" attributes would rewrite earlier months |
 | `dim_users` | user | first seen, first purchase |
-| `dim_date` | day | known tracking faults and the two comparison windows |
-| `mart_tracking_health_daily` | day | share of buyers with no cart event; flags faulty days |
+| `dim_date` | day | known tracking faults and the two Black Friday comparison windows |
+| `mart_tracking_health_daily` | day | buyers with no cart event, purchases per cart, repeated purchases; flags faulty days |
 | `mart_funnel_daily` | session start date × category | a stage counts if the session reached it or any later stage |
 | `mart_cart_abandonment` | category × price band × week | one row per product carted in a session |
 
 ## Analysis
 
-The analysis asks two questions. Did Black Friday week change the funnel from
-view to cart to purchase? And does price drive cart abandonment within a category?
+The analysis asks three questions. Did Black Friday week change the funnel from
+view to cart to purchase, and did it last? Does price drive cart abandonment within
+a category? And can the tracking checks be trusted on data they haven't seen?
 
 1. `analysis/run_queries.py` pulls daily aggregates from the SQL warehouse into
    `analysis/extracts/`.
@@ -79,15 +82,17 @@ sessions that share the same 19 days are not millions of independent observation
 ## Quality
 
 - **Source health:** `mart_tracking_health_daily` checks the funnel's shape, because
-  row counts alone would have missed the Nov 8 change. Its two warnings flag 41
-  of the 42 faulty days and none of the 19 healthy ones.
+  row counts alone would have missed the Nov 8 change. The first two checks were frozen
+  before December to April were loaded and scored on those months:
+  5 of 20 faulty days caught, 0 false alarms in 132 healthy days. A third check and a
+  looser purchase rule cover what they missed ([scorecard](analysis/results/q5_monitoring_score.csv)).
 - **pytest:** covers the transform (dedupe, UTC, null-safe keys, month guard), the
   job tasks, the interval estimator (checked against SciPy's Welch and paired
   t-tests), the analysis runner and the dashboard build.
 - **dbt:** unique, not-null and relationships tests, 7 unit tests, and singular
   tests: funnel monotonicity, unique grains, no `'None'` strings, and
   `fct_sessions` consistent with a from-scratch aggregation. That last test caught
-  a real-data issue: REES46 session IDs can span weeks.
+  a real-data issue: REES46 session IDs can span weeks or months.
 - **CI** (no cloud credentials): lint, pytest, and a two-month dbt build on local
   Spark + Delta over a **synthetic** fixture, because the dataset's license
   doesn't allow redistributing rows. CI also rebuilds the published results and
@@ -127,8 +132,8 @@ bash ci/run_dbt_ci.sh
 [REES46 "eCommerce behavior data from multi category store"](https://www.kaggle.com/datasets/mkechinov/ecommerce-behavior-data-from-multi-category-store)
 published by the [REES46 Marketing Platform](https://rees46.com) (data © original
 authors; only aggregates are published here). It covers one store
-and two months of 2019. There are no order IDs or demographics, session IDs can
-span weeks, and only 19 of the 61 days have complete cart and purchase tracking.
+from October 2019 to April 2020. There are no order IDs or demographics, session IDs
+can span months, and 62 of the 213 days have a known tracking fault.
 See the memo's caveats.
 
 The first version of this project (synthetic data on Postgres) is at tag

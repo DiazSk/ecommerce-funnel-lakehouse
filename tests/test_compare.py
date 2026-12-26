@@ -58,3 +58,45 @@ def test_after_black_friday_compares_each_window_with_both_references():
     assert got["dec_1_14", "baseline"] == pytest.approx(0.02, abs=0.001)
     assert got["dec_1_14", "black_friday_week"] == pytest.approx(0, abs=0.001)
     assert got["dec_15_31", "black_friday_week"] == pytest.approx(0.02, abs=0.001)
+
+
+def test_monitoring_scores_frozen_and_current_rules_per_incident():
+    def day(date, status, carts=5000, purchases=1000, cart_flag=False, now=False):
+        return {
+            "event_date": date,
+            "tracking_status": status,
+            "carts": str(carts),
+            "purchases": str(purchases),
+            "is_cart_tracking_incomplete": str(cart_flag).lower(),
+            "is_purchase_tracking_down": str(now).lower(),
+            "is_purchase_duplicated": "false",
+        }
+
+    calendar = [
+        day("2019-10-01", "cart_events_missing", cart_flag=True),
+        day("2019-10-02", "ok"),
+        day("2020-01-01", "purchase_events_missing", purchases=20, now=True),
+        day("2020-01-02", "purchase_events_missing", purchases=0, now=True),
+        day("2020-01-03", "ok", cart_flag=True),
+        day("2020-01-04", "purchase_events_missing"),
+    ]
+
+    incidents, scores = compare.monitoring(calendar)
+
+    assert [(i["start"], i["end"], i["days"]) for i in incidents] == [
+        ("2019-10-01", "2019-10-01", 1),
+        ("2020-01-01", "2020-01-02", 2),
+        ("2020-01-04", "2020-01-04", 1),
+    ]
+    assert [i["caught_by_frozen_rules"] for i in incidents] == [1, 1, 0]
+    assert [i["caught_by_current_rules"] for i in incidents] == [1, 2, 0]
+    unseen = {s["rules"]: s for s in scores if s["period"] == "dec_apr"}
+    assert unseen["frozen"] == {
+        "period": "dec_apr",
+        "rules": "frozen",
+        "faulty_days": 3,
+        "caught": 1,
+        "healthy_days": 1,
+        "false_alarms": 1,
+    }
+    assert unseen["current"]["caught"] == 2

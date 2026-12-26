@@ -6,7 +6,7 @@ change. Shape carries that distinction, so the chart doesn't rely on color.
 """
 
 import csv
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import matplotlib
@@ -132,44 +132,55 @@ def diff_chart(rows, title, subtitle, xlabel, out):
 
 
 def tracking_chart() -> None:
-    """The evidence for the Nov 8 break: buyers with no cart event, per day."""
-    # Nov 15 has a single buying session, so its share means nothing.
+    """Buyers with no cart event per day, with every known tracking fault shaded."""
     health = read("tracking_health_daily", "extracts")
-    rows = [r for r in health if int(r["buying_sessions"]) >= 1000]
-    days = [date.fromisoformat(r["event_date"]) for r in rows]
+    days = [date.fromisoformat(r["event_date"]) for r in health]
+    # A share of a handful of buyers means nothing: leave a gap on those days.
+    shares = [
+        (
+            100 * float(r["share_buyers_without_cart"])
+            if int(r["buying_sessions"]) >= 1000
+            else float("nan")
+        )
+        for r in health
+    ]
     fig, ax = plt.subplots(figsize=(8, 3.4), facecolor=SURFACE)
     ax.set_facecolor(SURFACE)
-    ax.plot(
-        days,
-        [100 * float(r["share_buyers_without_cart"]) for r in rows],
-        color=SERIES,
-        lw=2,
-    )
-    ax.axvspan(date(2019, 11, 14), date(2019, 11, 17), color=RULE, alpha=0.4, lw=0)
-    ax.annotate(
-        "Nov 14–17\npurchase gap",
-        (date(2019, 11, 15), 24),
-        ha="center",
-        fontsize=8,
-        color=TEXT_2,
-    )
-    ax.annotate(
-        "Nov 8: carts\nlogged fully",
-        (date(2019, 11, 9), 58),
-        fontsize=8,
-        color=TEXT_2,
-    )
-    ax.set_ylim(0, 80)
+    labels = {
+        "2019-10-01": "cart events\nmissing",
+        "2019-11-14": "purchase\ngap",
+        "2020-01-01": "purchases\nmissing",
+        "2020-02-10": "purchases\nlogged twice",
+        "2020-02-27": "views and\ncarts missing",
+        "2020-04-19": "purchases\nmissing",
+    }
+    for r in read("q5_tracking_incidents"):
+        first, last = (date.fromisoformat(r[k]) for k in ("start", "end"))
+        half = timedelta(hours=12)
+        ax.axvspan(first - half, last + half, color=RULE, alpha=0.4, lw=0)
+        ax.annotate(
+            labels[r["start"]],
+            (first + (last - first) / 2, 103),
+            # The two February faults are close: point their labels apart.
+            ha={"2020-02-10": "right", "2020-02-27": "left"}.get(r["start"], "center"),
+            va="bottom",
+            fontsize=7.5,
+            color=TEXT_2,
+            annotation_clip=False,
+        )
+    ax.plot(days, shares, color=SERIES, lw=1.8)
+    ax.set_ylim(0, 100)
     ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
-    ax.xaxis.set_major_formatter(mdates.DateFormatter("%b %-d"))
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%b"))
     ax.tick_params(colors=TEXT_2, labelsize=8, length=0)
     ax.grid(axis="y", color=RULE, linewidth=0.5, alpha=0.6)
     for side in ("top", "right", "left"):
         ax.spines[side].set_visible(False)
     ax.spines["bottom"].set_color(RULE)
     ax.set_title(
-        "Buying sessions with no cart event, per day",
+        "Buying sessions with no cart event, per day (shaded: known tracking faults)",
         loc="left",
+        pad=30,
         fontsize=11.5,
         fontweight="bold",
         color=TEXT,

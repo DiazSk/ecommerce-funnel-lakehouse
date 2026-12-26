@@ -1,0 +1,7 @@
+start,end,fault,days,caught_by_frozen_rules,caught_by_current_rules
+2019-10-01,2019-11-07,cart_events_missing,38,38,38
+2019-11-14,2019-11-17,purchase_events_displaced,4,2,3
+2020-01-01,2020-01-03,purchase_events_missing,3,1,2
+2020-02-10,2020-02-18,purchase_events_duplicated,9,0,9
+2020-02-27,2020-03-02,view_and_cart_events_missing,5,4,4
+2020-04-19,2020-04-21,purchase_events_missing,3,0,2
