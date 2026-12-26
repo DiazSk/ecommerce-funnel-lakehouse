@@ -28,6 +28,8 @@ def main(month: str) -> None:
             "spark.sql.catalog.spark_catalog",
             "org.apache.spark.sql.delta.catalog.DeltaCatalog",
         )
+        .config("spark.sql.shuffle.partitions", "1")
+        .config("spark.databricks.delta.snapshotPartitions", "1")
         .config("spark.sql.warehouse.dir", os.environ["SPARK_WAREHOUSE_DIR"])
     )
     spark = configure_spark_with_delta_pip(builder).getOrCreate()

@@ -12,22 +12,20 @@ RESULTS = {
     "109820004,23016650,1659703,5316649,2019-10-01,2019-11-30\n",
     "q0_data_profile": "sessions,share_spanning_days,share_spanning_week,"
     "max_span_days,median_seconds\n23016650,0.00282,0.00035,60,61\n",
-    "q1_overall_black_friday": "metric,black_friday,baseline,diff,ci_low,ci_high,"
-    "black_friday_sessions,baseline_sessions\n"
-    "cart_rate,0.1171,0.0921,0.0250,0.0246,0.0255,2390542,9199507\n"
-    "purchase_rate,0.0560,0.0525,0.0036,0.0032,0.0039,2390542,9199507\n",
-    "q2_abandonment_black_friday": "black_friday_rate,baseline_rate,diff,ci_low,"
-    "ci_high,black_friday_items,baseline_items\n"
-    "0.543362,0.538844,0.0045,0.0025,0.0066,318147,795126\n",
-    "q3_anomaly_impact": "metric,baseline,black_friday,baseline_rate,diff,ci_low,"
-    "ci_high,black_friday_n,baseline_n\n"
-    "cart_abandonment,naive_includes_nov14_17,0.5434,0.6668,-0.1234,-0.1253,-0.1216,1,1\n"
-    "cart_rate,naive_includes_nov14_17,0.1171,0.1343,-0.0172,-0.0176,-0.0167,1,1\n"
-    "purchase_rate,naive_includes_nov14_17,0.0560,0.0568,-0.0008,-0.0011,-0.0004,1,1\n",
+    "q1_overall_black_friday": "metric,rate,baseline_rate,diff,ci_low,ci_high\n"
+    "cart_rate,0.1171,0.1029,0.0142,0.0055,0.0228\n"
+    "purchase_rate,0.0560,0.0481,0.0079,0.0034,0.0125\n"
+    "cart_to_purchase,0.4786,0.4675,0.0111,-0.0021,0.0243\n",
+    "q3_baseline_choice": "metric,baseline,baseline_rate,diff\n"
+    "cart_rate,all_days_from_oct28,0.1343,-0.0172\n"
+    "cart_rate,gap_removed_from_oct28,0.0921,0.0250\n"
+    "purchase_rate,october,0.0681,-0.0121\n",
     "q0_anomaly_daily": "event_date,events,views,carts,purchases\n"
     "2019-11-15,6205340,5737078,468262,0\n2019-11-17,6379921,5783122,411604,185195\n",
 }
 EXTRACTS = {
+    "tracking_health_daily": "event_date,buying_sessions,share_buyers_without_cart\n"
+    "2019-10-15,22397,0.415\n2019-11-07,21396,0.672\n2019-11-08,22092,0.009\n",
     "mart_funnel_daily": "session_date,category_l1,sessions,carted_sessions,"
     "purchased_sessions,cart_rate,purchase_rate,is_black_friday_week\n"
     "2019-11-29,</script><b>x,10,2,1,0.2,0.1,true\n",
@@ -44,11 +42,14 @@ def write(tmp_path):
     return tmp_path / "results", tmp_path / "extracts"
 
 
-def test_build_renders_corrected_headline_and_naive_reversal(tmp_path):
+def test_build_renders_headline_and_what_each_baseline_would_have_said(tmp_path):
     html = build_site.build(*write(tmp_path))
 
-    assert "9.2%" in html and "11.7%" in html and "+2.5 pp" in html  # cart reach
-    assert "−12.3 pp" in html and "−1.7 pp" in html  # what the gap did
+    assert "10.3%" in html and "11.7%" in html and "+1.4 pp" in html
+    assert "+0.55" in html and "+2.28" in html
+    assert "−1.7 pp" in html and "+2.5 pp" in html  # both rejected baselines
+    assert "6.8%" in html  # October's higher purchase rate is stated
+    assert "67.2%" in html and "0.9%" in html
     assert "468,262" in html and "185,195" in html
     assert "109.8M" in html and "23.0M" in html and "1.66M" in html
 

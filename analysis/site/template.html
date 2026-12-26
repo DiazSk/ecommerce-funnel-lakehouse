@@ -216,7 +216,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;
   <div class="wrap">
     <span class="id mono">REES46 · Oct–Nov 2019</span>
     <nav aria-label="Sections" class="mono">
-      <a href="#finding">Finding</a><a href="#funnel">Funnel</a><a href="#categories">Categories</a><a href="#trend">Daily</a><a href="#price">Price</a><a href="#notes">Notes</a>
+      <a href="#finding">Finding</a><a href="#tracking">Tracking</a><a href="#funnel">Funnel</a><a href="#categories">Categories</a><a href="#trend">Daily</a><a href="#price">Price</a><a href="#notes">Notes</a>
     </nav>
     <div class="links mono">
       <a href="https://github.com/DiazSk/ecommerce-funnel-lakehouse/blob/main/analysis/findings.md">Memo</a>
@@ -237,17 +237,17 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;
       </svg>
     </div>
     <div class="grid">
-      <h1 id="h-finding">Black Friday week sent more shoppers to the cart, and a four-day tracking gap nearly told the opposite story.</h1>
+      <h1 id="h-finding">Black Friday week sent more shoppers to the cart. A silent change in cart tracking had made the lift look far bigger.</h1>
 
       <div class="figure-pair">
-        <div class="fig"><div class="big num">%%CART_BASE%%</div><div class="what">of sessions reached the cart, the 4 weeks before (Oct 28 – Nov 24, gap excluded)</div></div>
+        <div class="fig"><div class="big num">%%CART_BASE%%</div><div class="what">of sessions reached the cart before (Nov 8 – 24, fully tracked days)</div></div>
         <div class="arrow" aria-hidden="true"><svg viewBox="0 0 56 24"><path d="M1 12h52M44 4l9 8-9 8"/></svg></div>
         <div class="fig"><div class="big bf num">%%CART_BF%%</div><div class="what">during Black Friday week (Nov 25 – 30)</div></div>
-        <div class="delta"><div class="d num">%%CART_DIFF%% pp</div><div class="ci mono num">95% CI %%CART_LOW%% to %%CART_HIGH%% pp</div><div class="ci">Purchase rate %%BUY_DIFF%% pp (CI %%BUY_LOW%% to %%BUY_HIGH%%). Cart abandonment %%ABANDON_DIFF%% pp, essentially unchanged.</div><p class="lede">Across %%EVENTS%% real events from one online store, sessions reaching the cart rose from %%CART_BASE%% in the four weeks before to %%CART_BF%% during Black Friday week, and purchases from %%BUY_BASE%% to %%BUY_BF%%. Counted naively, the same data says the opposite: on Nov 15 the store logged %%GAP_CARTS%% carts and zero purchases.</p></div>
+        <div class="delta"><div class="d num">%%CART_DIFF%% pp</div><div class="ci mono num">95% CI %%CART_LOW%% to %%CART_HIGH%% pp</div><div class="ci">Once in the cart, shoppers bought about as often as before: %%KEPT_BF%% vs %%KEPT_BASE%%.</div><p class="lede">Until Nov 7, most buying sessions in the source had no cart event at all: %%NO_CART_NOV7%% that day. On Nov 8 the share fell to %%NO_CART_NOV8%% and stayed near 1%. A baseline that crosses that date compares two different tracking setups, not two groups of shoppers. Purchase rate also rose, from %%BUY_BASE%% to %%BUY_BF%%, but it was higher still in October (%%BUY_OCT%%).</p></div></div>
       </div>
     </div>
-    <div class="gap" role="note" aria-label="Effect of the tracking gap">
-      <p><b>What the gap did:</b> leave Nov 14–17 in the baseline and every headline flips: cart reach <b class="num">%%NAIVE_CART_DIFF%% pp</b>, purchase rate <b class="num">%%NAIVE_BUY_DIFF%% pp</b>, abandonment <b class="num">%%NAIVE_ABANDON_DIFF%% pp</b>. Nov 15 recorded carts with no purchases; Nov 17 recorded %%GAP_PURCHASES_17%%, about eight times a normal day.</p>
+    <div class="gap" role="note" aria-label="Effect of the tracking faults">
+      <p><b>What the faults did to cart reach:</b> use every day from Oct 28 as the baseline and Black Friday week looks like <b class="num">%%ALL_DAYS_CART_DIFF%% pp</b>. Drop only the Nov 14–17 purchase gap, as this page first did, and it looks like <b class="num">%%GAP_ONLY_CART_DIFF%% pp</b>. Drop both faults and it is <b class="num">%%CART_DIFF%% pp</b>.</p>
       <a class="btn" href="#explore" id="gap-jump">Try it in the explorer</a>
     </div>
     <div class="credits mono" role="list" aria-label="Scale of the data">
@@ -256,8 +256,16 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;
       <div role="listitem"><span>Purchases</span><b class="num">%%PURCHASES%%</b></div>
       <div role="listitem"><span>Shoppers</span><b class="num">%%USERS%%</b></div>
     </div>
-    <p class="proof mono">Every rate on this page carries a 95% confidence interval and names the SQL that produced it.</p>
-    <div class="caption mono"><span>Pl. I · Headline finding</span><span>Source <code>analysis/queries/q1_overall_black_friday.sql</code> · <code>q3_anomaly_impact.sql</code> · <code>q0_anomaly_daily.sql</code> · <code>q0_totals.sql</code></span></div>
+    <p class="proof mono">Every comparison on this page carries a 95% confidence interval that treats the day, not the session, as the unit.</p>
+    <div class="caption mono"><span>Pl. I · Headline finding</span><span>Source <code>analysis/results/q1_overall_black_friday.csv</code> · <code>q3_baseline_choice.csv</code> · <code>analysis/extracts/tracking_health_daily.csv</code></span></div>
+  </section>
+
+  <section id="tracking" class="wrap plate" aria-labelledby="h-tracking">
+    <div class="plate-head"><h2 id="h-tracking">The day cart tracking changed</h2><p id="tracking-note">Share of buying sessions with no cart event. Healthy tracking sits near 1%. Two faults make days unusable for cart comparisons, and the pipeline now warns when either appears.</p></div>
+    <div class="legend mono" id="tracking-legend"></div>
+    <figure><svg class="chart" id="tracking-chart" role="img" aria-labelledby="h-tracking tracking-note" tabindex="0"></svg></figure>
+    <div class="tbl" id="tracking-table" hidden></div>
+    <div class="caption mono"><span>Pl. II · Buying sessions without a cart event, by session start date</span><span><button class="btn chip" data-table="tracking-table" aria-expanded="false" aria-controls="tracking-table">Show table</button> Source <code>analysis/extracts/tracking_health_daily.csv</code></span></div>
   </section>
 
   <div class="explore" id="explore" aria-label="Explorer controls">
@@ -265,7 +273,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;
       <span class="label mono">Compare</span>
       <div class="row" role="group" aria-label="Comparison" id="presets"></div>
       <button class="btn cats-toggle" id="cats-toggle" aria-expanded="false" aria-controls="cats-panel">Categories · All</button>
-      <button class="btn" id="gap-toggle" aria-pressed="false">Include Nov 14–17 gap</button>
+      <button class="btn" id="gap-toggle" aria-pressed="false">Include faulty days</button>
       <button class="btn" id="reset">Reset</button>
       <div class="panel" id="cats-panel" hidden><div class="row" id="cats" role="group" aria-label="Categories"></div></div>
       <p class="sr" id="status" aria-live="polite"></p>
@@ -277,7 +285,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;
     <div class="legend mono" id="funnel-legend"></div>
     <figure><svg class="chart" id="funnel-chart" role="img" aria-labelledby="h-funnel funnel-note"></svg></figure>
     <div class="tbl" id="funnel-table" hidden></div>
-    <div class="caption mono"><span>Pl. II · Funnel for the selection · unit: <span id="funnel-unit">session</span></span><span><button class="btn chip" data-table="funnel-table" aria-expanded="false" aria-controls="funnel-table">Show table</button> Source <code id="funnel-src">analysis/extracts/sessions_daily.csv</code></span></div>
+    <div class="caption mono"><span>Pl. III · Funnel for the selection · unit: <span id="funnel-unit">session</span></span><span><button class="btn chip" data-table="funnel-table" aria-expanded="false" aria-controls="funnel-table">Show table</button> Source <code id="funnel-src">analysis/extracts/sessions_daily.csv</code></span></div>
   </section>
 
   <section id="categories" class="wrap plate" aria-labelledby="h-cat">
@@ -285,7 +293,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;
     <div class="legend mono"><span><i class="fill"></i>95% CI excludes 0</span><span><i></i>No detectable change</span></div>
     <figure><svg class="chart" id="cat-chart" role="img" aria-labelledby="h-cat cat-note"></svg></figure>
     <div class="tbl" id="cat-table" hidden></div>
-    <div class="caption mono"><span>Pl. III · Difference in purchase rate · categories with ≥1,000 session-categories in both windows</span><span><button class="btn chip" data-table="cat-table" aria-expanded="false" aria-controls="cat-table">Show table</button> Source <code>analysis/extracts/mart_funnel_daily.csv</code></span></div>
+    <div class="caption mono"><span>Pl. IV · Difference in purchase rate · categories with ≥1,000 session-categories in both windows</span><span><button class="btn chip" data-table="cat-table" aria-expanded="false" aria-controls="cat-table">Show table</button> Source <code>analysis/extracts/mart_funnel_daily.csv</code></span></div>
   </section>
 
   <section id="trend" class="wrap plate" aria-labelledby="h-trend">
@@ -293,7 +301,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;
     <div class="legend mono" id="trend-legend"></div>
     <figure><svg class="chart" id="trend-chart" role="img" aria-labelledby="h-trend trend-note" tabindex="0"></svg></figure>
     <div class="tbl" id="trend-table" hidden></div>
-    <div class="caption mono"><span>Pl. IV · Purchased ÷ session-categories, by session start date</span><span><button class="btn chip" data-table="trend-table" aria-expanded="false" aria-controls="trend-table">Show table</button> Source <code>analysis/extracts/mart_funnel_daily.csv</code></span></div>
+    <div class="caption mono"><span>Pl. V · Purchased ÷ session-categories, by session start date</span><span><button class="btn chip" data-table="trend-table" aria-expanded="false" aria-controls="trend-table">Show table</button> Source <code>analysis/extracts/mart_funnel_daily.csv</code></span></div>
   </section>
 
   <section id="price" class="wrap plate" aria-labelledby="h-price">
@@ -305,20 +313,20 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;
       <figure class="b"><svg class="chart" id="contrast-chart" role="img" aria-labelledby="contrast-title"></svg><p class="mono" id="contrast-title" style="color:var(--ink-3);margin:10px 0 0">Top quartile minus bottom quartile, percentage points, 95% CI</p></figure>
     </div>
     <div class="tbl" id="price-table" hidden></div>
-    <div class="caption mono"><span>Pl. V · Abandoned ÷ carted items · item = product carted in a session, dated by its first cart</span><span><button class="btn chip" data-table="price-table" aria-expanded="false" aria-controls="price-table">Show table</button> Source <code>analysis/extracts/abandonment_daily.csv</code></span></div>
+    <div class="caption mono"><span>Pl. VI · Abandoned ÷ carted items · item = product carted in a session, dated by its first cart</span><span><button class="btn chip" data-table="price-table" aria-expanded="false" aria-controls="price-table">Show table</button> Source <code>analysis/extracts/abandonment_daily.csv</code></span></div>
   </section>
 
   <section id="notes" class="wrap plate" aria-labelledby="h-notes">
     <div class="plate-head"><h2 id="h-notes">Read these before quoting a number</h2></div>
     <div class="notes">
       <ol>
-        <li><span><b>Nov 14–17 is excluded from every baseline.</b> The source logged %%GAP_CARTS%% carts and zero purchases on Nov 15, then %%GAP_PURCHASES_17%% purchases on Nov 17: a tracking failure, not shopper behavior. The explorer's toggle puts the days back so you can see what they do. A warn-level dbt test flags any day like this.</span></li>
+        <li><span><b>Days with faulty tracking are left out.</b> Before Nov 8 the source was missing the cart events of %%NO_CART_MIN%% to %%NO_CART_MAX%% of buying sessions, depending on the day. On Nov 15 it logged %%GAP_CARTS%% carts and zero purchases, then %%GAP_PURCHASES_17%% purchases on Nov 17. The explorer can put those days back so you can see what they do.</span></li>
+        <li><span><b>The purchase lift depends on the baseline.</b> Purchase events were logged normally in October, when %%BUY_OCT%% of sessions bought. Black Friday week (%%BUY_BF%%) beat the weeks just before it, not October.</span></li>
         <li><span><b>“Session” is the dataset's session ID.</b> Most last about a minute (median %%MEDIAN_SECONDS%% s), but %%SPAN_DAY%% cross midnight into another calendar day and the longest runs %%SPAN_MAX%% days. Sessions are dated by when they started.</span></li>
         <li><span><b>No order IDs exist in the source,</b> so “purchases” are purchase events, not orders.</span></li>
-        <li><span><b>Units overlap by category:</b> one session can count in several categories, so category-level intervals are somewhat optimistic. The headline cart and purchase rates are session-level.</span></li>
         <li><span><b>Price bands use each product's latest price,</b> which for some products is a Black Friday price.</span></li>
         <li><span><b>These are associations, not effects.</b> Black Friday week also changes who shops; test before acting.</span></li>
-        <li><span><b>Method:</b> differences in proportions with 95% Wald intervals, diff ± 1.96·√(p₁(1−p₁)/n₁ + p₀(1−p₀)/n₀); groups under 1,000 observations are left out of comparisons.</span></li>
+        <li><span><b>Method:</b> differences between pooled rates. Intervals use the variation between days (Welch, or paired by day for price bands), because sessions on one day share its traffic and promotions. Groups under 1,000 observations are left out. A run of nearby days is still correlated, so treat the intervals as a guide.</span></li>
       </ol>
       <aside>
         <p>Built on Databricks Free Edition: Kaggle ingest, PySpark into Delta Lake, dbt models and tests, reproducible SQL. The page is generated from committed aggregates only.</p>
@@ -345,7 +353,19 @@ const fmtPP = (x, d = 1) => (x < 0 ? "−" : "+") + Math.abs(100 * x).toFixed(d)
 const fmtInt = (x) => Math.round(x).toLocaleString("en-US");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const el = (tag, attrs = {}, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
-const wald = (k1, n1, k0, n0) => { const p1 = k1 / n1, p0 = k0 / n0, se = Math.sqrt(p1 * (1 - p1) / n1 + p0 * (1 - p0) / n0); return { p1, p0, d: p1 - p0, lo: p1 - p0 - 1.96 * se, hi: p1 - p0 + 1.96 * se }; };
+/* Same estimator as analysis/compare.py: pooled rates, with the day as the
+   independent unit. Each argument maps a date to [hits, units]. */
+const t975 = (v) => { const z = 1.959964, z3 = z ** 3, z5 = z ** 5, z7 = z ** 7; return z + (z3 + z) / (4 * v) + (5 * z5 + 16 * z3 + 3 * z) / (96 * v ** 2) + (3 * z7 + 19 * z5 + 17 * z3 - 15 * z) / (384 * v ** 3); };
+const pooled = (days) => { let k = 0, n = 0; for (const d in days) { k += days[d][0]; n += days[d][1]; } const p = k / n, e = {}; for (const d in days) if (days[d][1]) e[d] = (days[d][0] - p * days[d][1]) / n; return { p, n, e }; };
+const variance = (errs) => (errs.length / (errs.length - 1)) * errs.reduce((a, e) => a + e * e, 0);
+const compareDays = (B, A, paired) => {
+  const b = pooled(B), a = pooled(A), eb = Object.values(b.e), ea = Object.values(a.e); let v, df;
+  if (paired) { const days = new Set([...Object.keys(b.e), ...Object.keys(a.e)]); v = variance([...days].map((d) => (b.e[d] || 0) - (a.e[d] || 0))); df = days.size - 1; }
+  else { const vb = variance(eb), va = variance(ea); v = vb + va; df = v ** 2 / (vb ** 2 / (eb.length - 1) + va ** 2 / (ea.length - 1)); }
+  const m = t975(df) * Math.sqrt(v), d = b.p - a.p;
+  return { p1: b.p, p0: a.p, d, lo: d - m, hi: d + m, n1: b.n, n0: a.n };
+};
+const addDay = (o, d, k, n) => { const c = (o[d] = o[d] || [0, 0]); c[0] += k; c[1] += n; };
 
 const sessionsDaily = D.extracts.sessions_daily.map((r) => ({ date: r.session_date, cat: null, n: +r.sessions, cart: +r.carted_sessions, buy: +r.purchased_sessions }));
 const funnel = D.extracts.mart_funnel_daily.map((r) => ({ date: r.session_date, cat: r.category_l1, n: +r.sessions, cart: +r.carted_sessions, buy: +r.purchased_sessions }));
@@ -355,19 +375,21 @@ const catTotals = {};
 funnel.forEach((r) => (catTotals[r.cat] = (catTotals[r.cat] || 0) + r.n));
 const CATS = Object.keys(catTotals).sort((a, b) => catTotals[b] - catTotals[a]);
 
+const STATUS = {};
+D.extracts.tracking_health_daily.forEach((r) => (STATUS[r.event_date] = r.tracking_status));
+/* Days when the source dropped or displaced events. Excluded from every window
+   unless the reader puts them back. */
+const isFault = (d) => STATUS[d] !== "ok";
+const inBF = (d) => d >= "2019-11-25" && d <= "2019-11-30";
 const PRESETS = [
-  { id: "bf", label: "Black Friday week vs prior 4 weeks", A: "Prior 4 weeks", B: "Black Friday week",
-    inA: (d) => d >= "2019-10-28" && d <= "2019-11-24", inB: (d) => d >= "2019-11-25" && d <= "2019-11-30" },
-  { id: "month", label: "November vs October", A: "October", B: "November",
-    inA: (d) => d < "2019-11-01", inB: (d) => d >= "2019-11-01" },
+  // The window opens on Oct 28; fault days are what narrow it to Nov 8-24.
+  { id: "bf", label: "Black Friday vs before", A: "Before", B: "Black Friday week", inA: (d) => d >= "2019-10-28" && d <= "2019-11-24", inB: inBF },
+  { id: "week", label: "vs Nov 18–24 only", A: "Nov 18–24", B: "Black Friday week", inA: (d) => d >= "2019-11-18" && d <= "2019-11-24", inB: inBF },
   { id: "weekend", label: "Weekends vs weekdays", A: "Weekdays", B: "Weekends",
     inA: (d) => ![0, 6].includes(dow(d)), inB: (d) => [0, 6].includes(dow(d)) },
 ];
-const state = { preset: PRESETS[0], cats: new Set(), pricePeriod: "all", includeGap: false };
-/* Nov 14-17: tracking anomaly in the source (carts logged without purchases).
-   Excluded from every window unless the reader puts it back. */
-const isGap = (d) => d >= "2019-11-14" && d <= "2019-11-17";
-const inW = (P, d) => (isGap(d) && !state.includeGap ? null : P.inB(d) ? "B" : P.inA(d) ? "A" : null);
+const state = { preset: PRESETS[0], cats: new Set(), pricePeriod: "all", includeFaults: false };
+const inW = (P, d) => (isFault(d) && !state.includeFaults ? null : P.inB(d) ? "B" : P.inA(d) ? "A" : null);
 const selected = (c) => state.cats.size === 0 || state.cats.has(c);
 
 /* Tooltip */
@@ -384,25 +406,25 @@ const presetsEl = document.getElementById("presets"), catsEl = document.getEleme
 PRESETS.forEach((p) => { const b = document.createElement("button"); b.className = "btn"; b.textContent = p.label; b.dataset.id = p.id; b.addEventListener("click", () => { state.preset = p; render(); }); presetsEl.appendChild(b); });
 const allBtn = document.createElement("button"); allBtn.className = "btn chip"; allBtn.textContent = "All"; allBtn.addEventListener("click", () => { state.cats.clear(); render(); }); catsEl.appendChild(allBtn);
 CATS.forEach((c) => { const b = document.createElement("button"); b.className = "btn chip"; b.dataset.cat = c; b.innerHTML = esc(c) + '<span class="n">' + (catTotals[c] / 1e6 >= 1 ? (catTotals[c] / 1e6).toFixed(1) + "M" : Math.round(catTotals[c] / 1e3) + "k") + "</span>"; b.setAttribute("aria-label", c + ", " + fmtInt(catTotals[c]) + " session-categories"); b.addEventListener("click", () => { state.cats.has(c) ? state.cats.delete(c) : state.cats.add(c); render(); }); catsEl.appendChild(b); });
-document.getElementById("reset").addEventListener("click", () => { state.preset = PRESETS[0]; state.cats.clear(); state.pricePeriod = "all"; state.includeGap = false; render(); });
+document.getElementById("reset").addEventListener("click", () => { state.preset = PRESETS[0]; state.cats.clear(); state.pricePeriod = "all"; state.includeFaults = false; render(); });
 const gapToggle = document.getElementById("gap-toggle");
-gapToggle.addEventListener("click", () => { state.includeGap = !state.includeGap; render(); });
+gapToggle.addEventListener("click", () => { state.includeFaults = !state.includeFaults; render(); });
 const catsToggle = document.getElementById("cats-toggle");
 const catsPanel = document.getElementById("cats-panel");
 catsToggle.addEventListener("click", () => { catsPanel.hidden = !catsPanel.hidden; catsToggle.setAttribute("aria-expanded", String(!catsPanel.hidden)); });
 document.querySelectorAll("[data-table]").forEach((b) => b.addEventListener("click", () => { const t = document.getElementById(b.dataset.table); t.hidden = !t.hidden; b.setAttribute("aria-expanded", String(!t.hidden)); b.textContent = t.hidden ? "Show table" : "Hide table"; }));
 const table = (id, head, rows) => { document.getElementById(id).innerHTML = "<table><thead><tr>" + head.map((h) => "<th scope=col>" + esc(h) + "</th>").join("") + "</tr></thead><tbody>" + rows.map((r) => "<tr>" + r.map((c, i) => (i === 0 ? "<th scope=row style='font:inherit;text-transform:none;letter-spacing:0;color:inherit'>" : "<td>") + esc(c) + (i === 0 ? "</th>" : "</td>")).join("") + "</tr>").join("") + "</tbody></table>"; };
 
-/* Plate II: funnel for selection */
+/* Plate III: funnel for selection */
 function renderFunnel() {
-  const P = state.preset, s = { A: { n: 0, cart: 0, buy: 0 }, B: { n: 0, cart: 0, buy: 0 } };
+  const P = state.preset, s = { cart: { A: {}, B: {} }, buy: { A: {}, B: {} }, kept: { A: {}, B: {} } };
   // All categories: session grain, so it matches the headline. A selection needs the session x category mart.
   const src = state.cats.size ? funnel : sessionsDaily;
   document.getElementById("funnel-unit").textContent = state.cats.size ? "session × category" : "session";
   document.getElementById("funnel-src").textContent = "analysis/extracts/" + (state.cats.size ? "mart_funnel_daily" : "sessions_daily") + ".csv";
-  src.forEach((r) => { if (r.cat !== null && !selected(r.cat)) return; const w = inW(P, r.date); if (!w) return; s[w].n += r.n; s[w].cart += r.cart; s[w].buy += r.buy; });
-  const rows = [["Reached cart", "cart"], ["Purchased", "buy"]].map(([name, key]) => ({ name, ...wald(s.B[key], s.B.n, s.A[key], s.A.n) }));
-  document.getElementById("funnel-legend").innerHTML = "<span><i></i>" + esc(P.A) + " · " + fmtInt(s.A.n) + "</span><span><i class='fill'></i>" + esc(P.B) + " · " + fmtInt(s.B.n) + "</span>";
+  src.forEach((r) => { if (r.cat !== null && !selected(r.cat)) return; const w = inW(P, r.date); if (!w) return; addDay(s.cart[w], r.date, r.cart, r.n); addDay(s.buy[w], r.date, r.buy, r.n); addDay(s.kept[w], r.date, r.buy, r.cart); });
+  const rows = [["Reached cart", "cart"], ["Purchased", "buy"], ["Cart → purchase", "kept"]].map(([name, key]) => ({ name, ...compareDays(s[key].B, s[key].A) }));
+  document.getElementById("funnel-legend").innerHTML = "<span><i></i>" + esc(P.A) + " · " + fmtInt(rows[0].n0) + "</span><span><i class='fill'></i>" + esc(P.B) + " · " + fmtInt(rows[0].n1) + "</span>";
   const svg = document.getElementById("funnel-chart"), W = widthOf(svg), L = Math.min(170, W * 0.3), R = 150, rowH = 76, H = rows.length * rowH + 40;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = "";
   const max = Math.max(...rows.map((r) => Math.max(r.p0, r.p1))) * 1.15, x = (v) => L + (v / max) * (W - L - R);
@@ -419,7 +441,7 @@ function renderFunnel() {
   table("funnel-table", ["Stage", P.A, P.B, "Difference (pp)", "95% CI (pp)"], rows.map((r) => [r.name, fmtPct(r.p0, 2), fmtPct(r.p1, 2), fmtPP(r.d, 2), fmtPP(r.lo, 2) + " to " + fmtPP(r.hi, 2)]));
 }
 
-/* Dot + CI chart used by plates III and V */
+/* Dot + CI chart used by plates IV and VI */
 function dotCI(svg, rows, opts) {
   const W = widthOf(svg), L = Math.min(opts.left || 150, W * 0.32), R = 70, rowH = 30, H = rows.length * rowH + 44;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = "";
@@ -441,55 +463,63 @@ function dotCI(svg, rows, opts) {
   });
 }
 
-/* Plate III: category differences */
+/* Plate IV: category differences */
 function renderCategories() {
   const P = state.preset, agg = {};
-  funnel.forEach((r) => { const w = inW(P, r.date); if (!w) return; const a = (agg[r.cat] = agg[r.cat] || { A: [0, 0], B: [0, 0] }); a[w][0] += r.buy; a[w][1] += r.n; });
-  const rows = Object.entries(agg).filter(([, a]) => a.A[1] >= MIN_N && a.B[1] >= MIN_N).map(([cat, a]) => ({ name: cat, nA: a.A[1], nB: a.B[1], ...wald(a.B[0], a.B[1], a.A[0], a.A[1]) })).sort((a, b) => b.d - a.d);
+  funnel.forEach((r) => { const w = inW(P, r.date); if (!w) return; const a = (agg[r.cat] = agg[r.cat] || { A: {}, B: {} }); addDay(a[w], r.date, r.buy, r.n); });
+  const rows = Object.entries(agg).filter(([, a]) => pooled(a.A).n >= MIN_N && pooled(a.B).n >= MIN_N).map(([cat, a]) => { const c = compareDays(a.B, a.A); return { name: cat, nA: c.n0, nB: c.n1, ...c }; }).sort((a, b) => b.d - a.d);
   dotCI(document.getElementById("cat-chart"), rows, { what: `${P.B} − ${P.A}, purchase rate`, empty: "No category has enough sessions in both windows.", dim: (r) => state.cats.size && !state.cats.has(r.name), detail: (r) => `${esc(P.A)} ${fmtPct(r.p0, 2)} · ${esc(P.B)} ${fmtPct(r.p1, 2)}<br>n ${fmtInt(r.nA)} / ${fmtInt(r.nB)}` });
   const up = rows.filter((r) => r.lo > 0).length, down = rows.filter((r) => r.hi < 0).length;
   document.getElementById("cat-note").textContent = `${P.B} vs ${P.A}: ${up} of ${rows.length} categories bought more often, ${down} less often, ${rows.length - up - down} show no detectable change. Selected categories stay bright.`;
   table("cat-table", ["Category", P.A, P.B, "Difference (pp)", "95% CI (pp)", "n " + P.A, "n " + P.B], rows.map((r) => [r.name, fmtPct(r.p0, 2), fmtPct(r.p1, 2), fmtPP(r.d), fmtPP(r.lo) + " to " + fmtPP(r.hi), fmtInt(r.nA), fmtInt(r.nB)]));
 }
 
-/* Plate IV: daily trend */
+/* Plates II and V: one value per day */
 function renderTrend() {
-  const P = state.preset, byDay = {};
-  funnel.forEach((r) => { if (!selected(r.cat)) return; const d = (byDay[r.date] = byDay[r.date] || [0, 0]); d[0] += r.buy; d[1] += r.n; });
-  const days = Object.keys(byDay).sort(), pts = days.map((d) => ({ d, v: byDay[d][0] / byDay[d][1], n: byDay[d][1] }));
-  const svg = document.getElementById("trend-chart"), W = widthOf(svg), H = Math.round(Math.min(360, Math.max(240, W * 0.32))), L = 44, R = 12, T = 12, B = 34;
+  const byDay = {};
+  funnel.forEach((r) => { if (selected(r.cat)) addDay(byDay, r.date, r.buy, r.n); });
+  lineChart("trend", Object.keys(byDay).sort().map((d) => ({ d, v: byDay[d][0] / byDay[d][1], n: byDay[d][1] })), { rate: "Purchase rate", value: "purchased", unit: "session-categories", windows: true });
+}
+function renderTracking() {
+  lineChart("tracking", D.extracts.tracking_health_daily.filter((r) => +r.buying_sessions >= MIN_N).map((r) => ({ d: r.event_date, v: +r.share_buyers_without_cart, n: +r.buying_sessions })), { rate: "Buyers without a cart event", value: "of buying sessions had no cart event", unit: "buying sessions", windows: false });
+}
+const FAULT_LABEL = { cart_events_missing: "CART EVENTS MISSING", purchase_events_displaced: "PURCHASE GAP" };
+function lineChart(id, pts, opts) {
+  const P = state.preset, inWin = (d) => (opts.windows ? inW(P, d) : null);
+  const svg = document.getElementById(id + "-chart"), W = widthOf(svg), H = Math.round(Math.min(360, Math.max(240, W * 0.32))), L = 44, R = 12, T = 12, B = 34;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = "";
   const vmax = Math.max(...pts.map((p) => p.v)) * 1.12, x = (i) => L + (i / (pts.length - 1)) * (W - L - R), y = (v) => T + (1 - v / vmax) * (H - T - B);
-  el("defs", {}, svg).innerHTML = '<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--sheet)"/><line x1="0" y1="0" x2="0" y2="6" stroke="var(--ink-3)" stroke-width="1.2"/></pattern>';
-  const colW = (W - L - R) / (pts.length - 1);
-  pts.forEach((p, i) => { if (isGap(p.d)) el("rect", { x: x(i) - colW / 2, y: T, width: colW, height: H - T - B, fill: "url(#hatch)", opacity: state.includeGap ? 0.5 : 0.9 }, svg); });
-  const gi = pts.findIndex((p) => p.d === "2019-11-14"); if (gi >= 0) { const tt = el("g", { class: "tick" }, svg); el("text", { x: x(gi + 1.5), y: T + 12, "text-anchor": "middle" }, tt).textContent = "TRACKING GAP"; }
-  pts.forEach((p, i) => { const w0 = inW(P, p.d), w = w0 && w0.toLowerCase(); if (w) el("rect", { class: "band-" + w, x: x(i) - (W - L - R) / (pts.length - 1) / 2, y: T, width: (W - L - R) / (pts.length - 1), height: H - T - B }, svg); });
-  const g = el("g", { class: "grid" }, svg); niceTicks(0, vmax, 4).forEach((t) => { el("line", { x1: L, x2: W - R, y1: y(t), y2: y(t) }, g); const tt = el("g", { class: "tick" }, svg); el("text", { x: L - 8, y: y(t) + 3, "text-anchor": "end" }, tt).textContent = (100 * t).toFixed(1) + "%"; });
-  pts.forEach((p, i) => { if (p.d.endsWith("-01") || p.d.endsWith("-15") || p.d === "2019-11-29") { const tt = el("g", { class: "tick" }, svg); el("text", { x: x(i), y: H - 12, "text-anchor": "middle" }, tt).textContent = new Date(p.d + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) + (p.d === "2019-11-29" ? " · BF" : ""); } });
+  el("defs", {}, svg).innerHTML = `<pattern id="hatch-${id}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--sheet)"/><line x1="0" y1="0" x2="0" y2="6" stroke="var(--ink-3)" stroke-width="1.2"/></pattern>`;
+  const colW = (W - L - R) / (pts.length - 1), runs = [];
+  pts.forEach((p, i) => { if (!isFault(p.d)) return; const last = runs[runs.length - 1]; if (last && last.to === i - 1 && last.status === STATUS[p.d]) last.to = i; else runs.push({ from: i, to: i, status: STATUS[p.d] }); });
+  runs.forEach((r) => { const left = Math.max(L, x(r.from) - colW / 2), right = Math.min(W - R, x(r.to) + colW / 2); el("rect", { x: left, y: T, width: right - left, height: H - T - B, fill: `url(#hatch-${id})`, opacity: state.includeFaults ? 0.3 : 0.55 }, svg); });
+  pts.forEach((p, i) => { const w0 = inWin(p.d), w = w0 && w0.toLowerCase(); if (w) el("rect", { class: "band-" + w, x: x(i) - (W - L - R) / (pts.length - 1) / 2, y: T, width: (W - L - R) / (pts.length - 1), height: H - T - B }, svg); });
+  const g = el("g", { class: "grid" }, svg); niceTicks(0, vmax, 4).forEach((t) => { el("line", { x1: L, x2: W - R, y1: y(t), y2: y(t) }, g); const tt = el("g", { class: "tick" }, svg); el("text", { x: L - 8, y: y(t) + 3, "text-anchor": "end" }, tt).textContent = (100 * t).toFixed(opts.windows ? 1 : 0) + "%"; });
+  pts.forEach((p, i) => { if (p.d.endsWith("-01") || p.d.endsWith("-15") || p.d === "2019-11-29") { const tt = el("g", { class: "tick" }, svg); el("text", { x: p.d === "2019-11-29" ? W - R : x(i), y: H - 12, "text-anchor": p.d === "2019-11-29" ? "end" : "middle" }, tt).textContent = new Date(p.d + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) + (p.d === "2019-11-29" ? " · BF" : ""); } });
   el("path", { class: "line", d: pts.map((p, i) => (i ? "L" : "M") + x(i).toFixed(1) + "," + y(p.v).toFixed(1)).join("") }, svg);
+  runs.forEach((r) => { const label = el("text", { x: x((r.from + r.to) / 2), y: T + 14, "text-anchor": "middle", stroke: "var(--sheet)", "stroke-width": 5, "paint-order": "stroke" }, el("g", { class: "tick" }, svg)); label.textContent = W < 560 && r.to - r.from < 5 ? "GAP" : FAULT_LABEL[r.status]; });
   const cross = el("line", { class: "cross", y1: T, y2: H - B, opacity: 0 }, svg), dot = el("circle", { r: 5, fill: "var(--series)", stroke: "var(--sheet)", "stroke-width": 2, opacity: 0 }, svg);
   let cur = pts.length - 1;
-  const at = (i, cx, cy) => { cur = Math.max(0, Math.min(pts.length - 1, i)); const p = pts[cur]; cross.setAttribute("x1", x(cur)); cross.setAttribute("x2", x(cur)); cross.setAttribute("opacity", 1); dot.setAttribute("cx", x(cur)); dot.setAttribute("cy", y(p.v)); dot.setAttribute("opacity", 1); const w0 = inW(P, p.d), win = isGap(p.d) ? "tracking gap · " + (state.includeGap ? "included" : "excluded") : w0 === "B" ? P.B : w0 === "A" ? P.A : "outside both windows"; const r = svg.getBoundingClientRect(); showTip(`<span class="mono">${esc(p.d)} · ${esc(win)}</span><b>${fmtPct(p.v, 2)} purchased</b><br>${fmtInt(p.n)} session-categories`, cx ?? r.left + (x(cur) / W) * r.width, cy ?? r.top + (y(p.v) / H) * r.height); };
+  const at = (i, cx, cy) => { cur = Math.max(0, Math.min(pts.length - 1, i)); const p = pts[cur]; cross.setAttribute("x1", x(cur)); cross.setAttribute("x2", x(cur)); cross.setAttribute("opacity", 1); dot.setAttribute("cx", x(cur)); dot.setAttribute("cy", y(p.v)); dot.setAttribute("opacity", 1); const w0 = inWin(p.d), win = isFault(p.d) ? FAULT_LABEL[STATUS[p.d]].toLowerCase() : !opts.windows ? "fully tracked" : w0 === "B" ? P.B : w0 === "A" ? P.A : "outside both windows"; const r = svg.getBoundingClientRect(); showTip(`<span class="mono">${esc(p.d)} · ${esc(win)}</span><b>${fmtPct(p.v, opts.windows ? 2 : 1)} ${opts.value}</b><br>${fmtInt(p.n)} ${opts.unit}`, cx ?? r.left + (x(cur) / W) * r.width, cy ?? r.top + (y(p.v) / H) * r.height); };
   svg.onpointermove = (e) => { const r = svg.getBoundingClientRect(), px = ((e.clientX - r.left) / r.width) * W; at(Math.round(((px - L) / (W - L - R)) * (pts.length - 1)), e.clientX, e.clientY); };
   svg.onpointerleave = () => { cross.setAttribute("opacity", 0); dot.setAttribute("opacity", 0); hideTip(); };
   svg.onkeydown = (e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); at(cur + (e.key === "ArrowRight" ? 1 : -1)); } };
   svg.onfocus = () => at(cur); svg.onblur = svg.onpointerleave;
-  document.getElementById("trend-legend").innerHTML = `<span><i class="band" style="opacity:.45"></i>${esc(P.A)}</span><span><i class="band"></i>${esc(P.B)}</span><span><i class="band" style="background:repeating-linear-gradient(45deg,var(--sheet) 0 2px,var(--ink-3) 2px 3px)"></i>Tracking gap, Nov 14–17 · ${state.includeGap ? "included" : "excluded"}</span><span class="mono">← → keys step through days</span>`;
-  table("trend-table", ["Date", "Purchase rate", "Session-categories"], pts.map((p) => [p.d, fmtPct(p.v, 2), fmtInt(p.n)]));
+  document.getElementById(id + "-legend").innerHTML = (opts.windows ? `<span><i class="band" style="opacity:.45"></i>${esc(P.A)}</span><span><i class="band"></i>${esc(P.B)}</span>` : "") + `<span><i class="band" style="background:repeating-linear-gradient(45deg,var(--sheet) 0 2px,var(--ink-3) 2px 3px)"></i>Faulty tracking · ${state.includeFaults ? "included in" : "excluded from"} comparisons</span><span class="mono">← → keys step through days</span>`;
+  table(id + "-table", ["Date", opts.rate, opts.unit[0].toUpperCase() + opts.unit.slice(1), "Tracking"], pts.map((p) => [p.d, fmtPct(p.v, 2), fmtInt(p.n), STATUS[p.d].replaceAll("_", " ")]));
 }
 
-/* Plate V: price bands */
+/* Plate VI: price bands */
 const RAMP = ["--r100", "--r200", "--r300", "--r400", "--r500", "--r600", "--r700"];
 const periodsEl = document.getElementById("price-periods");
 function renderPrice() {
   const P = state.preset;
-  const opts = [["B", P.B], ["A", P.A], ["all", "All days"]];
+  const opts = [["B", P.B], ["A", P.A], ["all", state.includeFaults ? "All days" : "All fully tracked days"]];
   if (!opts.find((o) => o[0] === state.pricePeriod)) state.pricePeriod = "all";
   periodsEl.innerHTML = ""; opts.forEach(([id, label]) => { const b = document.createElement("button"); b.className = "btn chip"; b.textContent = label; b.setAttribute("aria-pressed", String(state.pricePeriod === id)); b.addEventListener("click", () => { state.pricePeriod = id; renderPrice(); }); periodsEl.appendChild(b); });
-  const inPeriod = (d) => (state.pricePeriod === "all" ? state.includeGap || !isGap(d) : inW(P, d) === state.pricePeriod);
-  const cell = {}, byCat = {};
-  aband.forEach((r) => { if (!inPeriod(r.date)) return; const k = r.cat + "|" + r.band, c = (cell[k] = cell[k] || [0, 0]); c[0] += r.ab; c[1] += r.n; byCat[r.cat] = (byCat[r.cat] || 0) + r.n; });
+  const inPeriod = (d) => (state.pricePeriod === "all" ? state.includeFaults || !isFault(d) : inW(P, d) === state.pricePeriod);
+  const cell = {}, byCat = {}, daysOf = {};
+  aband.forEach((r) => { if (!inPeriod(r.date)) return; const k = r.cat + "|" + r.band, c = (cell[k] = cell[k] || [0, 0]); c[0] += r.ab; c[1] += r.n; addDay((daysOf[k] = daysOf[k] || {}), r.date, r.ab, r.n); byCat[r.cat] = (byCat[r.cat] || 0) + r.n; });
   const cats = Object.keys(byCat).sort((a, b) => byCat[b] - byCat[a]), rates = Object.values(cell).filter((c) => c[1] >= 200).map((c) => c[0] / c[1]);
   const rmin = Math.min(...rates), rmax = Math.max(...rates), bin = (v) => Math.min(6, Math.floor(((v - rmin) / (rmax - rmin || 1)) * 7));
   const heat = document.getElementById("heat"); heat.style.gridTemplateColumns = "minmax(72px,1.3fr) repeat(4,minmax(0,1fr))"; heat.innerHTML = "";
@@ -497,7 +527,7 @@ function renderPrice() {
   add("h", "", { role: "columnheader" }); ["Cheapest ¼", "2nd ¼", "3rd ¼", "Priciest ¼"].forEach((h) => add("h", h, { role: "columnheader" }));
   cats.forEach((cat) => { add("rowh", esc(cat), { role: "rowheader" }); [1, 2, 3, 4].forEach((band) => { const c = cell[cat + "|" + band]; if (!c) { add("cell low", "n/a", { role: "cell", "aria-label": `${cat}, band ${band}: no carts` }); return; } const v = c[0] / c[1], low = c[1] < 200, b = bin(v), d = add("cell" + (low ? " low" : ""), low ? "n<200" : fmtPct(v, 0), { role: "cell", tabindex: 0, "aria-label": `${cat}, price band ${band}: ${fmtPct(v)} abandoned of ${fmtInt(c[1])} carted items` }); if (!low) { d.style.background = `var(${RAMP[b]})`; d.style.color = b >= 4 ? "#fff" : "var(--ink)"; } const html = `<span class="mono">${esc(cat)} · price band ${band} of 4</span><b>${fmtPct(v)} abandoned</b><br>${fmtInt(c[0])} of ${fmtInt(c[1])} carted items`; d.addEventListener("pointerenter", (e) => showTip(html, e.clientX, e.clientY)); d.addEventListener("pointerleave", hideTip); d.addEventListener("focus", () => { const r = d.getBoundingClientRect(); showTip(html, r.right, r.top); }); d.addEventListener("blur", hideTip); }); });
   document.getElementById("ramp").innerHTML = `<span>${fmtPct(rmin, 0)}</span><span class="swatches">${RAMP.map((v) => `<i style="background:var(${v})"></i>`).join("")}</span><span>${fmtPct(rmax, 0)} abandoned</span><span>· hatched = fewer than 200 items</span>`;
-  const rows = cats.map((cat) => { const t = cell[cat + "|4"], b = cell[cat + "|1"]; if (!t || !b || t[1] < MIN_N || b[1] < MIN_N) return null; return { name: cat, nT: t[1], nB: b[1], ...wald(t[0], t[1], b[0], b[1]) }; }).filter(Boolean).sort((a, b) => b.d - a.d);
+  const rows = cats.map((cat) => { const t = cell[cat + "|4"], b = cell[cat + "|1"]; if (!t || !b || t[1] < MIN_N || b[1] < MIN_N) return null; return { name: cat, nT: t[1], nB: b[1], ...compareDays(daysOf[cat + "|4"], daysOf[cat + "|1"], true) }; }).filter(Boolean).sort((a, b) => b.d - a.d);
   dotCI(document.getElementById("contrast-chart"), rows, { left: 110, what: "Priciest − cheapest quartile, abandonment", empty: "Too few carts in this window for a within-category comparison.", detail: (r) => `Priciest ${fmtPct(r.p1)} · cheapest ${fmtPct(r.p0)}<br>n ${fmtInt(r.nT)} / ${fmtInt(r.nB)}` });
   const more = rows.filter((r) => r.lo > 0).length, less = rows.filter((r) => r.hi < 0).length;
   document.getElementById("price-note").textContent = `Quartiles of each product's latest price within its category. In the days shown, the priciest quartile is abandoned more in ${more} of ${rows.length} categories and less in ${less}. Price alone does not explain abandonment.`;
@@ -508,11 +538,11 @@ function renderPrice() {
 function render() {
   presetsEl.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.id === state.preset.id)));
   allBtn.setAttribute("aria-pressed", String(state.cats.size === 0));
-  gapToggle.setAttribute("aria-pressed", String(state.includeGap));
+  gapToggle.setAttribute("aria-pressed", String(state.includeFaults));
   catsToggle.textContent = "Categories · " + (state.cats.size ? state.cats.size + " selected" : "All");
   catsEl.querySelectorAll("[data-cat]").forEach((b) => b.setAttribute("aria-pressed", String(state.cats.has(b.dataset.cat))));
-  renderFunnel(); renderCategories(); renderTrend(); renderPrice();
-  document.getElementById("status").textContent = `Showing ${state.preset.B} vs ${state.preset.A} · ${state.cats.size ? state.cats.size + " selected " + (state.cats.size === 1 ? "category" : "categories") : "all categories"} · Nov 14–17 ${state.includeGap ? "included" : "excluded"}`;
+  renderFunnel(); renderCategories(); renderTracking(); renderTrend(); renderPrice();
+  document.getElementById("status").textContent = `Showing ${state.preset.B} vs ${state.preset.A} · ${state.cats.size ? state.cats.size + " selected " + (state.cats.size === 1 ? "category" : "categories") : "all categories"} · days with faulty tracking ${state.includeFaults ? "included" : "excluded"}`;
 }
 render();
 let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 150); });

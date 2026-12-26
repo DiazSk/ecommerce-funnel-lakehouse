@@ -7,3 +7,8 @@ select 'abandonment', concat(price_band, '|', week_start), category_l1, count(*)
 from {{ ref('mart_cart_abandonment') }}
 group by category_l1, price_band, week_start
 having count(*) > 1
+union all
+select 'cart_items', user_session, cast(product_id as string), count(*)
+from {{ ref('fct_cart_items') }}
+group by user_session, product_id
+having count(*) > 1

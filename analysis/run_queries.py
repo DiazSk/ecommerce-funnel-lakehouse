@@ -1,9 +1,10 @@
-"""Run the analysis SQL on the Databricks SQL warehouse and save CSVs.
+"""Pull daily aggregates from the Databricks SQL warehouse into CSVs.
 
 Uses the Databricks CLI's existing login (`databricks auth login`); prints
 no credentials. Every file in analysis/queries/ becomes
-analysis/results/<name>.csv, and the two marts are exported to
-analysis/extracts/ for Tableau Public. Only aggregates are written.
+analysis/results/<name>.csv, and each entry in EXTRACTS becomes
+analysis/extracts/<name>.csv. Only aggregates are written. compare.py turns the
+extracts into the published comparisons.
 """
 
 import argparse
@@ -25,24 +26,18 @@ EXTRACTS = {
     "sum(cast(reached_cart as int)) as carted_sessions, "
     "sum(cast(reached_purchase as int)) as purchased_sessions "
     "from workspace.rees46_dbt.fct_sessions group by session_date order by session_date",
-    "mart_cart_abandonment": "select * from workspace.rees46_dbt.mart_cart_abandonment "
-    "order by week_start, category_l1, price_band",
-    # Daily grain for the dashboard, so its Nov 14-17 toggle is exact to the day.
-    "abandonment_daily": """
-        with sp as (
-            select user_session, product_id,
-                   min(case when event_type = 'cart' then event_date end) as cart_date,
-                   max(case when event_type = 'purchase' then 1 else 0 end) as purchased
-            from workspace.rees46_dbt.stg_events
-            where user_session is not null
-            group by user_session, product_id
-        )
-        select p.category_l1, p.price_band, sp.cart_date,
-               count(*) as carted_items, sum(1 - sp.purchased) as abandoned_items
-        from sp join workspace.rees46_dbt.dim_products p on sp.product_id = p.product_id
-        where sp.cart_date is not null
-        group by p.category_l1, p.price_band, sp.cart_date
-        order by sp.cart_date, p.category_l1, p.price_band""",
+    # Daily grain, so any window can be chosen after the fact.
+    "abandonment_daily": "select p.category_l1, p.price_band, c.cart_date, "
+    "count(*) as carted_items, sum(1 - c.purchased) as abandoned_items "
+    "from workspace.rees46_dbt.fct_cart_items c "
+    "join workspace.rees46_dbt.dim_products p on c.product_id = p.product_id "
+    "group by p.category_l1, p.price_band, c.cart_date "
+    "order by c.cart_date, p.category_l1, p.price_band",
+    # Source health per day, with the tracking status and analysis window of each.
+    "tracking_health_daily": "select h.*, d.tracking_status, d.analysis_period "
+    "from workspace.rees46_dbt.mart_tracking_health_daily h "
+    "join workspace.rees46_dbt.dim_date d on h.event_date = d.date_day "
+    "order by h.event_date",
 }
 
 
