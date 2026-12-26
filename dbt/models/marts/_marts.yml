@@ -89,7 +89,10 @@ models:
     description: >
       One row per day: is the source recording every funnel stage?
       share_buyers_without_cart is the share of sessions started that day that
-      bought something but have no cart event at all.
+      bought something but have no cart event at all. It is dated by session
+      start and sessions can run for weeks, so loading a later month can still
+      move it. repeated_purchases counts purchases logged again for the same
+      session and product within 5 seconds.
     columns:
       - name: event_date
         data_tests: [unique, not_null]
@@ -196,6 +199,8 @@ unit_tests:
       vars:
         tracking_min_volume: 2
         max_share_buyers_without_cart: 0.3
+        min_purchases_per_cart: 0.5
+        max_share_repeated_purchases: 0.3
     given:
       - input: ref('stg_events')
         rows:
@@ -205,6 +210,19 @@ unit_tests:
           - {event_type: cart, event_date: 2019-11-15}
           - {event_type: cart, event_date: 2019-11-16}
           - {event_type: purchase, event_date: 2019-11-18}
+          # Feb 12: one purchase logged twice, a second apart.
+          - {event_type: purchase, event_date: 2020-02-12, event_time: "2020-02-12 10:00:00", user_session: p, product_id: 1}
+          - {event_type: purchase, event_date: 2020-02-12, event_time: "2020-02-12 10:00:01", user_session: p, product_id: 1}
+          # Feb 20: the same product again two minutes later, and another shopper
+          # buying it in the same second, are real purchases.
+          - {event_type: purchase, event_date: 2020-02-20, event_time: "2020-02-20 10:00:00", user_session: q, product_id: 1}
+          - {event_type: purchase, event_date: 2020-02-20, event_time: "2020-02-20 10:02:00", user_session: q, product_id: 1}
+          - {event_type: purchase, event_date: 2020-02-20, event_time: "2020-02-20 10:02:00", user_session: r, product_id: 1}
+          # Apr 20: a trickle of purchases is still an outage.
+          - {event_type: cart, event_date: 2020-04-20}
+          - {event_type: cart, event_date: 2020-04-20}
+          - {event_type: cart, event_date: 2020-04-20}
+          - {event_type: purchase, event_date: 2020-04-20}
       - input: ref('fct_sessions')
         rows:
           # Nov 7: half the buyers have no cart event. Nov 8: none of them.
@@ -216,11 +234,14 @@ unit_tests:
           - {user_session: e, session_date: 2019-11-18, carts: 0, purchases: 1}
     expect:
       rows:
-        - {event_date: 2019-11-07, is_cart_tracking_incomplete: true, is_purchase_tracking_down: false}
-        - {event_date: 2019-11-08, is_cart_tracking_incomplete: false, is_purchase_tracking_down: false}
-        - {event_date: 2019-11-15, is_cart_tracking_incomplete: false, is_purchase_tracking_down: true}
-        - {event_date: 2019-11-16, is_cart_tracking_incomplete: false, is_purchase_tracking_down: false}
-        - {event_date: 2019-11-18, is_cart_tracking_incomplete: false, is_purchase_tracking_down: false}
+        - {event_date: 2019-11-07, is_cart_tracking_incomplete: true, is_purchase_tracking_down: false, is_purchase_duplicated: false}
+        - {event_date: 2019-11-08, is_cart_tracking_incomplete: false, is_purchase_tracking_down: false, is_purchase_duplicated: false}
+        - {event_date: 2019-11-15, is_cart_tracking_incomplete: false, is_purchase_tracking_down: true, is_purchase_duplicated: false}
+        - {event_date: 2019-11-16, is_cart_tracking_incomplete: false, is_purchase_tracking_down: false, is_purchase_duplicated: false}
+        - {event_date: 2019-11-18, is_cart_tracking_incomplete: false, is_purchase_tracking_down: false, is_purchase_duplicated: false}
+        - {event_date: 2020-02-12, is_cart_tracking_incomplete: false, is_purchase_tracking_down: false, is_purchase_duplicated: true}
+        - {event_date: 2020-02-20, is_cart_tracking_incomplete: false, is_purchase_tracking_down: false, is_purchase_duplicated: false}
+        - {event_date: 2020-04-20, is_cart_tracking_incomplete: false, is_purchase_tracking_down: true, is_purchase_duplicated: false}
   - name: dim_date_analysis_periods_exclude_tracking_faults
     model: dim_date
     overrides:

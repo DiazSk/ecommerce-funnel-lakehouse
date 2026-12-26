@@ -20,6 +20,24 @@ buyers as (
     from {{ ref('fct_sessions') }}
     where purchases > 0
     group by session_date
+),
+
+purchase_gaps as (
+    select
+        event_date,
+        unix_timestamp(event_time) - unix_timestamp(lag(event_time) over (
+            partition by user_session, product_id order by event_time
+        )) as seconds_since_same_purchase
+    from {{ ref('stg_events') }}
+    where event_type = 'purchase'
+),
+
+repeats as (
+    -- Logged twice, a moment apart: exact deduplication can't see these.
+    select event_date, count(*) as repeated_purchases
+    from purchase_gaps
+    where seconds_since_same_purchase <= 5
+    group by event_date
 )
 
 select
@@ -30,8 +48,12 @@ select
     coalesce(b.buying_sessions, 0) as buying_sessions,
     coalesce(b.buying_sessions_without_cart, 0) as buying_sessions_without_cart,
     b.buying_sessions_without_cart / b.buying_sessions as share_buyers_without_cart,
+    coalesce(r.repeated_purchases, 0) as repeated_purchases,
     -- Volume floors keep quiet days and small samples from raising a flag.
-    e.carts >= {{ var('tracking_min_volume') }} and e.purchases = 0 as is_purchase_tracking_down,
+    e.carts >= {{ var('tracking_min_volume') }}
+        and e.purchases < {{ var('min_purchases_per_cart') }} * e.carts as is_purchase_tracking_down,
+    e.purchases >= {{ var('tracking_min_volume') }}
+        and coalesce(r.repeated_purchases, 0) > {{ var('max_share_repeated_purchases') }} * e.purchases as is_purchase_duplicated,
     coalesce(
         b.buying_sessions >= {{ var('tracking_min_volume') }}
         and b.buying_sessions_without_cart / b.buying_sessions > {{ var('max_share_buyers_without_cart') }},
@@ -40,3 +62,5 @@ select
 from events e
 left join buyers b
     on e.event_date = b.session_date
+left join repeats r
+    on e.event_date = r.event_date
