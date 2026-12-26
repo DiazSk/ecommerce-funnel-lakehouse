@@ -84,10 +84,7 @@ def tokens(
 
 def build(results_dir: Path, extracts_dir: Path) -> str:
     results = read_dir(results_dir)
-    # The weekly mart extract feeds Tableau only; the page uses the daily grain.
-    extracts = {
-        k: v for k, v in read_dir(extracts_dir).items() if k != "mart_cart_abandonment"
-    }
+    extracts = read_dir(extracts_dir)
     html = (HERE / "site" / "template.html").read_text()
     for key, value in tokens(results, extracts).items():
         html = html.replace(f"%%{key}%%", value)

@@ -1,0 +1,5 @@
+[flake8]
+max-line-length = 110
+# E203, W503: black's own formatting.
+extend-ignore = E203,W503
+exclude = .git,.venv,venv,build,dist

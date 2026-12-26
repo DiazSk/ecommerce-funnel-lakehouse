@@ -22,6 +22,10 @@ variables:
   dbt_schema:
     description: Schema for dbt models (same catalog)
     default: rees46_dbt
+  alert_emails:
+    description: Addresses emailed when a run fails (none by default)
+    type: complex
+    default: []
 
 targets:
   free:

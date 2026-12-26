@@ -19,6 +19,8 @@ resources:
         Historical backfill replay of the 2019 REES46 dataset, triggered
         manually per month. Re-running a month replaces it.
       max_concurrent_runs: 1
+      email_notifications:
+        on_failure: ${var.alert_emails}
       parameters:
         - name: month
           default: "2019-10"
@@ -32,10 +34,17 @@ resources:
           spec:
             client: "2"
             dependencies:
-              - dbt-databricks>=1.10,<2.0
+              # Same dbt-core as CI (requirements-dev.txt).
+              - dbt-core==1.12.5
+              - dbt-databricks==1.13.2
       tasks:
         - task_key: ingest
           environment_key: default
+          # Only the download is worth retrying: it depends on the network, and
+          # a corrupt archive is removed so the retry fetches it again.
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          timeout_seconds: 3600
           spark_python_task:
             python_file: ../src/ingest_task.py
             parameters:
@@ -47,6 +56,7 @@ resources:
           depends_on:
             - task_key: ingest
           environment_key: default
+          timeout_seconds: 3600
           spark_python_task:
             python_file: ../src/transform_task.py
             parameters:
@@ -56,10 +66,15 @@ resources:
               - /Volumes/${var.catalog}/${var.schema}/landing
               - --table
               - ${var.catalog}.${var.schema}.raw_events
+              - --audit-table
+              - ${var.catalog}.${var.schema}.load_audit
+              - --run-id
+              - "{{job.run_id}}"
         - task_key: dbt_build
           depends_on:
             - task_key: transform
           environment_key: dbt
+          timeout_seconds: 3600
           dbt_task:
             project_directory: ../dbt
             warehouse_id: ${var.warehouse_id}

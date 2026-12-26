@@ -18,7 +18,7 @@ from matplotlib.lines import Line2D  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 
-# Reference palette (dataviz skill, references/palette.md), light mode.
+# Light-mode palette.
 SURFACE = "#fcfcfb"
 SERIES = "#2a78d6"
 WHISKER = "#86b6ef"  # sequential step 250: lightest step that clears 2:1

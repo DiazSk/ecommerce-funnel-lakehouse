@@ -2,7 +2,8 @@
 
 transform(): dedupe exact duplicate rows, key each event, parse UTC time,
 add event_date. write_month(): replace one month of the Delta table
-raw_events; Delta itself rejects any row outside that month.
+raw_events; Delta itself rejects any row outside that month. record_load():
+reconcile a load against its source file and append it to the audit table.
 """
 
 import re
@@ -32,6 +33,10 @@ RAW_SCHEMA = StructType(
         StructField("user_id", LongType()),
         StructField("user_session", StringType()),
     ]
+)
+AUDIT_SCHEMA = (
+    "month string, run_id string, rows_read bigint, "
+    "duplicates_dropped bigint, rows_written bigint"
 )
 RAW_COLUMNS = [f.name for f in RAW_SCHEMA.fields]
 OUTPUT_COLUMNS = ["event_key"] + RAW_COLUMNS
@@ -102,3 +107,32 @@ def write_month(df: DataFrame, table: str, month: str) -> int:
         .saveAsTable(table)
     )
     return spark.table(table).where(predicate).count()
+
+
+def record_load(
+    raw: DataFrame, rows_written: int, audit_table: str, month: str, run_id: str
+) -> dict:
+    """Check rows_written against the source and append one audit row.
+
+    The source is counted again here, independently of the write, so a load
+    that lost or gained rows raises instead of passing silently.
+    """
+    rows_read = raw.count()
+    duplicates = rows_read - raw.dropDuplicates().count()
+    load = {
+        "month": month,
+        "run_id": run_id,
+        "rows_read": rows_read,
+        "duplicates_dropped": duplicates,
+        "rows_written": rows_written,
+    }
+    if rows_read - duplicates != rows_written:
+        raise ValueError(f"load does not reconcile with its source: {load}")
+    (
+        raw.sparkSession.createDataFrame([load], AUDIT_SCHEMA)
+        .withColumn("loaded_at", F.current_timestamp())
+        .write.format("delta")
+        .mode("append")
+        .saveAsTable(audit_table)
+    )
+    return load
