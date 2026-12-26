@@ -5,8 +5,10 @@ with carted as (
         cast(date_trunc('WEEK', c.cart_date) as date) as week_start,
         c.purchased
     from {{ ref('fct_cart_items') }} c
-    join {{ ref('dim_products') }} p
+    -- The category and price band the product had in the month it was carted.
+    join {{ ref('dim_products_monthly') }} p
         on c.product_id = p.product_id
+       and cast(date_trunc('MONTH', c.cart_date) as date) = p.month_start
 )
 
 select

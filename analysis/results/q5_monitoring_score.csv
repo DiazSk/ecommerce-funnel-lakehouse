@@ -1,0 +1,5 @@
+period,rules,faulty_days,caught,healthy_days,false_alarms
+oct_nov,frozen,42,40,19,0
+oct_nov,current,42,41,19,0
+dec_apr,frozen,20,5,132,0
+dec_apr,current,20,17,132,0

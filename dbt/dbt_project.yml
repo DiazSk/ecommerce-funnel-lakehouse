@@ -11,7 +11,7 @@ vars:
   raw_schema: rees46              # schema holding raw_events (same catalog)
   load_month: null                # YYYY-MM just loaded; scopes the incremental rebuild
   data_start: "2019-10-01"
-  data_end: "2019-11-30"
+  data_end: "2020-04-30"
   black_friday_week_start: "2019-11-25"
   black_friday_week_end: "2019-11-30"
   baseline_start: "2019-11-08"
@@ -20,9 +20,16 @@ vars:
   tracking_faults:
     - {start: "2019-10-01", end: "2019-11-07", status: cart_events_missing}
     - {start: "2019-11-14", end: "2019-11-17", status: purchase_events_displaced}
+    - {start: "2020-01-01", end: "2020-01-03", status: purchase_events_missing}
+    - {start: "2020-02-10", end: "2020-02-18", status: purchase_events_duplicated}
+    - {start: "2020-02-27", end: "2020-03-02", status: view_and_cart_events_missing}
+    - {start: "2020-04-19", end: "2020-04-21", status: purchase_events_missing}
   # mart_tracking_health_daily flags
   tracking_min_volume: 1000
-  max_share_buyers_without_cart: 0.1   # ~1% on healthy days, 3.6% on Black Friday, >10% on faulty ones
+  max_share_buyers_without_cart: 0.1   # set on Oct-Nov, before later months were loaded; under 4% on healthy days
+  # Set after Dec-Apr showed what the first two rules missed, so not yet tested on unseen data.
+  min_purchases_per_cart: 0.15         # healthy days stay above 0.18, outages below 0.14
+  max_share_repeated_purchases: 0.05   # 0.1% at most on healthy days, 7% to 32% on Feb 10-18
 
 models:
   rees46:

@@ -1,7 +1,7 @@
 """Databricks job task 2: landing CSV for one month -> Delta raw_events.
 
 Replaces that month in the table (atomic; rows outside the month fail the
-write), records the load in the audit table, then deletes the landing files:
+write), records the load in the audit table, then deletes the landing file:
 the Delta table is the durable copy.
 """
 
@@ -39,12 +39,11 @@ def main(argv: list[str] | None = None) -> None:
     csv = Path(args.volume_dir) / MONTH_FILES[args.month]
     raw = read_csv(spark, str(csv))
     rows_written = write_month(transform(raw), args.table, args.month)
-    # Raises before the landing files are deleted, so a bad load can be re-run.
+    # Raises before the landing file is deleted, so a bad load can be re-run.
     load = record_load(raw, rows_written, args.audit_table, args.month, args.run_id)
     print(f"{args.month}: {load}")
 
-    for landing in (csv, csv.with_name(csv.name + ".zip")):
-        landing.unlink(missing_ok=True)
+    csv.unlink()
 
 
 if __name__ == "__main__":

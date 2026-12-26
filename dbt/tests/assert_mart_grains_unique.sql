@@ -12,3 +12,8 @@ select 'cart_items', user_session, cast(product_id as string), count(*)
 from {{ ref('fct_cart_items') }}
 group by user_session, product_id
 having count(*) > 1
+union all
+select 'products_monthly', cast(product_id as string), cast(month_start as string), count(*)
+from {{ ref('dim_products_monthly') }}
+group by product_id, month_start
+having count(*) > 1

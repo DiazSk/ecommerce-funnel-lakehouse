@@ -10,13 +10,13 @@ resources:
       catalog_name: ${var.catalog}
       schema_name: ${resources.schemas.rees46.name}
       name: landing
-      comment: Kaggle downloads; deleted after each successful transform
+      comment: Source CSVs; deleted after each successful transform
 
   jobs:
     rees46_pipeline:
       name: rees46_pipeline
       description: >
-        Historical backfill replay of the 2019 REES46 dataset, triggered
+        Historical backfill replay of the REES46 dataset (Oct 2019 - Apr 2020), triggered
         manually per month. Re-running a month replaces it.
       max_concurrent_runs: 1
       email_notifications:
@@ -28,8 +28,6 @@ resources:
         - environment_key: default
           spec:
             client: "2"
-            dependencies:
-              - kaggle==1.6.17
         - environment_key: dbt
           spec:
             client: "2"
@@ -41,7 +39,7 @@ resources:
         - task_key: ingest
           environment_key: default
           # Only the download is worth retrying: it depends on the network, and
-          # a corrupt archive is removed so the retry fetches it again.
+          # a failed one leaves nothing behind.
           max_retries: 2
           min_retry_interval_millis: 60000
           timeout_seconds: 3600

@@ -37,7 +37,8 @@ def millions(x: str, digits: int = 1) -> str:
 def tokens(
     results: dict[str, list[dict]], extracts: dict[str, list[dict]]
 ) -> dict[str, str]:
-    totals = results["q0_totals"][0]
+    totals = {r["scope"]: r for r in results["q0_totals"]}["all"]
+    study = {r["scope"]: r for r in results["q0_totals"]}["study"]
     profile = results["q0_data_profile"][0]
     overall = {r["metric"]: r for r in results["q1_overall_black_friday"]}
     tried = {(r["metric"], r["baseline"]): r for r in results["q3_baseline_choice"]}
@@ -50,14 +51,32 @@ def tokens(
     cart, buy = overall["cart_rate"], overall["purchase_rate"]
     kept = overall["cart_to_purchase"]
     october = tried["purchase_rate", "october"]
+    after = {
+        r["period"]: r
+        for r in results["q4_after_black_friday"]
+        if r["metric"] == "cart_rate" and r["compared_with"] == "black_friday_week"
+    }
+    unseen = {
+        r["rules"]: r
+        for r in results["q5_monitoring_score"]
+        if r["period"] == "dec_apr"
+    }
     return {
         "EVENTS": millions(totals["events"]),
         "SESSIONS": millions(totals["sessions"]),
         "PURCHASES": millions(totals["purchases"], 2),
         "USERS": millions(totals["users"]),
+        "STUDY_EVENTS": millions(study["events"]),
+        "CART_DEC1": pct(after["dec_1_14"]["rate"]),
+        "CART_DEC2": pct(after["dec_15_31"]["rate"]),
+        "UNSEEN_FAULTY": unseen["frozen"]["faulty_days"],
+        "UNSEEN_CAUGHT": unseen["frozen"]["caught"],
+        "UNSEEN_HEALTHY": unseen["frozen"]["healthy_days"],
+        "UNSEEN_FALSE_ALARMS": unseen["frozen"]["false_alarms"],
+        "UNSEEN_CAUGHT_NOW": unseen["current"]["caught"],
         "CART_BASE": pct(cart["baseline_rate"]),
         "CART_BF": pct(cart["rate"]),
-        "CART_DIFF": pp(cart["diff"]),
+        "CART_DIFF": pp(cart["diff"], 2),
         "CART_LOW": pp(cart["ci_low"], 2),
         "CART_HIGH": pp(cart["ci_high"], 2),
         "BUY_BASE": pct(buy["baseline_rate"]),

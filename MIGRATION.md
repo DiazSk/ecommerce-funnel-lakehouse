@@ -32,8 +32,20 @@ Three issues that synthetic data could never have produced:
   purchases. V2 found this one and excluded it.
 - **A change in cart logging on Nov 8.** V2 missed this one, and its first headline
   (+2.5 pp cart reach) was too high because of it. A later review of the daily
-  numbers found it. The corrected figure is +1.4 pp, and a daily check on the
+  numbers found it. The corrected figure is +1.45 pp, and a daily check on the
   funnel's shape now covers both faults.
+
+## Seven months (V3)
+V3 loads October 2019 to April 2020: 410.3M events. Four things came out of it:
+- **The tracking checks got a real test.** Thresholds were committed first, then five unseen months were loaded. The checks caught 5 of 20 faulty days with no false alarms, and the misses led to two better rules.
+- **Products are kept per month.** In December the store re-filed 56% of the products it sold in both months. A "latest attributes" table would have moved November's sales into December's categories.
+- **Day partitions stayed, after a benchmark.** On all 410.3M rows, liquid clustering
+  by date and session halved the slowest query, rebuilding the sessions a month
+  touched (14.7 s to 7.3 s). It read 27% to 51% more data on the other two queries
+  tested. Seven seconds off a load that takes 8 to 11 minutes didn't justify
+  rewriting 24 GB ([results](analysis/benchmarks/layout.csv),
+  [script](analysis/benchmark_layout.py)).
+- **Ingest needs no login.** Files stream from the dataset author's site straight into Databricks, so there are no Kaggle credentials to store.
 
 ## Platform history
 The first V2 design targeted AWS (S3 + Athena), then Azure (ADLS + Azure SQL).

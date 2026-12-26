@@ -22,12 +22,6 @@ models:
     columns:
       - name: event_key
         data_tests: [unique, not_null]
-      - name: product_id
-        data_tests:
-          - relationships:
-              arguments:
-                to: ref('dim_products')
-                field: product_id
       - name: user_session
         data_tests:
           - relationships:
@@ -35,11 +29,16 @@ models:
                 to: ref('fct_sessions')
                 field: user_session
 
-  - name: dim_products
-    description: Latest attributes per product (Type 1); price_band = price quartile within category_l1.
+  - name: dim_products_monthly
+    description: >
+      Product attributes per month (incremental, one month at a time);
+      price_band = price quartile within category_l1 that month. Join on
+      product_id and the month of the event.
     columns:
       - name: product_id
-        data_tests: [unique, not_null]
+        data_tests: [not_null]
+      - name: month_start
+        data_tests: [not_null]
       - name: price_band
         data_tests:
           - accepted_values:
@@ -85,18 +84,15 @@ models:
         data_tests: [not_null]
       - name: cart_date
         data_tests: [not_null]
-      - name: product_id
-        data_tests:
-          - relationships:
-              arguments:
-                to: ref('dim_products')
-                field: product_id
 
   - name: mart_tracking_health_daily
     description: >
       One row per day: is the source recording every funnel stage?
       share_buyers_without_cart is the share of sessions started that day that
-      bought something but have no cart event at all.
+      bought something but have no cart event at all. It is dated by session
+      start and sessions can run for weeks, so loading a later month can still
+      move it. repeated_purchases counts purchases logged again for the same
+      session and product within 5 seconds.
     columns:
       - name: event_date
         data_tests: [unique, not_null]
@@ -147,13 +143,15 @@ unit_tests:
         rows:
           - {user_session: a, product_id: 1, cart_date: 2019-11-26, purchased: 0}
           - {user_session: b, product_id: 1, cart_date: 2019-11-12, purchased: 0}
-      - input: ref('dim_products')
+      - input: ref('dim_products_monthly')
         rows:
-          - {product_id: 1, category_l1: electronics, price_band: 2}
+          - {product_id: 1, month_start: 2019-11-01, category_l1: electronics, price_band: 2}
+          # Re-filed the next month: November's carts must not follow it.
+          - {product_id: 1, month_start: 2019-12-01, category_l1: construction, price_band: 4}
     expect:
       rows:
-        - {week_start: 2019-11-25, is_black_friday_week: true}
-        - {week_start: 2019-11-11, is_black_friday_week: false}
+        - {category_l1: electronics, price_band: 2, week_start: 2019-11-25, is_black_friday_week: true}
+        - {category_l1: electronics, price_band: 2, week_start: 2019-11-11, is_black_friday_week: false}
   - name: fct_cart_items_one_row_per_carted_product
     model: fct_cart_items
     overrides:
@@ -201,6 +199,8 @@ unit_tests:
       vars:
         tracking_min_volume: 2
         max_share_buyers_without_cart: 0.3
+        min_purchases_per_cart: 0.5
+        max_share_repeated_purchases: 0.3
     given:
       - input: ref('stg_events')
         rows:
@@ -210,6 +210,19 @@ unit_tests:
           - {event_type: cart, event_date: 2019-11-15}
           - {event_type: cart, event_date: 2019-11-16}
           - {event_type: purchase, event_date: 2019-11-18}
+          # Feb 12: one purchase logged twice, a second apart.
+          - {event_type: purchase, event_date: 2020-02-12, event_time: "2020-02-12 10:00:00", user_session: p, product_id: 1}
+          - {event_type: purchase, event_date: 2020-02-12, event_time: "2020-02-12 10:00:01", user_session: p, product_id: 1}
+          # Feb 20: the same product again two minutes later, and another shopper
+          # buying it in the same second, are real purchases.
+          - {event_type: purchase, event_date: 2020-02-20, event_time: "2020-02-20 10:00:00", user_session: q, product_id: 1}
+          - {event_type: purchase, event_date: 2020-02-20, event_time: "2020-02-20 10:02:00", user_session: q, product_id: 1}
+          - {event_type: purchase, event_date: 2020-02-20, event_time: "2020-02-20 10:02:00", user_session: r, product_id: 1}
+          # Apr 20: a trickle of purchases is still an outage.
+          - {event_type: cart, event_date: 2020-04-20}
+          - {event_type: cart, event_date: 2020-04-20}
+          - {event_type: cart, event_date: 2020-04-20}
+          - {event_type: purchase, event_date: 2020-04-20}
       - input: ref('fct_sessions')
         rows:
           # Nov 7: half the buyers have no cart event. Nov 8: none of them.
@@ -221,11 +234,14 @@ unit_tests:
           - {user_session: e, session_date: 2019-11-18, carts: 0, purchases: 1}
     expect:
       rows:
-        - {event_date: 2019-11-07, is_cart_tracking_incomplete: true, is_purchase_tracking_down: false}
-        - {event_date: 2019-11-08, is_cart_tracking_incomplete: false, is_purchase_tracking_down: false}
-        - {event_date: 2019-11-15, is_cart_tracking_incomplete: false, is_purchase_tracking_down: true}
-        - {event_date: 2019-11-16, is_cart_tracking_incomplete: false, is_purchase_tracking_down: false}
-        - {event_date: 2019-11-18, is_cart_tracking_incomplete: false, is_purchase_tracking_down: false}
+        - {event_date: 2019-11-07, is_cart_tracking_incomplete: true, is_purchase_tracking_down: false, is_purchase_duplicated: false}
+        - {event_date: 2019-11-08, is_cart_tracking_incomplete: false, is_purchase_tracking_down: false, is_purchase_duplicated: false}
+        - {event_date: 2019-11-15, is_cart_tracking_incomplete: false, is_purchase_tracking_down: true, is_purchase_duplicated: false}
+        - {event_date: 2019-11-16, is_cart_tracking_incomplete: false, is_purchase_tracking_down: false, is_purchase_duplicated: false}
+        - {event_date: 2019-11-18, is_cart_tracking_incomplete: false, is_purchase_tracking_down: false, is_purchase_duplicated: false}
+        - {event_date: 2020-02-12, is_cart_tracking_incomplete: false, is_purchase_tracking_down: false, is_purchase_duplicated: true}
+        - {event_date: 2020-02-20, is_cart_tracking_incomplete: false, is_purchase_tracking_down: false, is_purchase_duplicated: false}
+        - {event_date: 2020-04-20, is_cart_tracking_incomplete: false, is_purchase_tracking_down: true, is_purchase_duplicated: false}
   - name: dim_date_analysis_periods_exclude_tracking_faults
     model: dim_date
     overrides:
@@ -245,3 +261,18 @@ unit_tests:
         - {date_day: 2019-11-08, tracking_status: broken, analysis_period: null}
         - {date_day: 2019-11-09, tracking_status: ok, analysis_period: baseline}
         - {date_day: 2019-11-10, tracking_status: ok, analysis_period: black_friday_week}
+  - name: dim_products_monthly_keeps_each_months_category
+    model: dim_products_monthly
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('stg_events')
+        rows:
+          - {event_key: a, product_id: 1, event_date: 2019-11-03, event_time: "2019-11-03 10:00:00", category_l1: electronics, price: 500.00}
+          - {event_key: b, product_id: 1, event_date: 2019-11-20, event_time: "2019-11-20 10:00:00", category_l1: electronics, price: 450.00}
+          - {event_key: c, product_id: 1, event_date: 2019-12-01, event_time: "2019-12-01 10:00:00", category_l1: construction, price: 480.00}
+    expect:
+      rows:
+        - {product_id: 1, month_start: 2019-11-01, category_l1: electronics, price: 450.00}
+        - {product_id: 1, month_start: 2019-12-01, category_l1: construction, price: 480.00}
