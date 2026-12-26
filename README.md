@@ -89,7 +89,7 @@ sessions that share the same 19 days are not millions of independent observation
 - **pytest:** covers the transform (dedupe, UTC, null-safe keys, month guard), the
   job tasks, the interval estimator (checked against SciPy's Welch and paired
   t-tests), the analysis runner and the dashboard build.
-- **dbt:** unique, not-null and relationships tests, 7 unit tests, and singular
+- **dbt:** unique, not-null and relationships tests, 8 unit tests, and singular
   tests: funnel monotonicity, unique grains, no `'None'` strings, and
   `fct_sessions` consistent with a from-scratch aggregation. That last test caught
   a real-data issue: REES46 session IDs can span weeks or months.
