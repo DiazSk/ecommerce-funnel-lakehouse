@@ -1,0 +1,7 @@
+query,layout,median_ms,read_mb,files_read,runs_ms
+one_month_of_products,partitioned,754,377,29,1056 754 751
+one_month_of_products,clustered,839,479,64,1694 839 754
+sessions_touched_by_a_month,partitioned,14725,9239,276,16461 14725 14141
+sessions_touched_by_a_month,clustered,7262,5499,455,9242 7262 6539
+daily_event_mix,partitioned,793,89,218,902 686 793
+daily_event_mix,clustered,744,134,391,1224 722 744
