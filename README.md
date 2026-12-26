@@ -40,8 +40,8 @@ All seven months load in about 57 minutes of job time ([measurements](analysis/b
 | 2020-03 | 56.2M | 113 s | 110 s | 329 s | 9.2 min |
 | 2020-04 | 66.5M | 135 s | 129 s | 393 s | 11.0 min |
 
-Ingest and transform don't slow down as history builds up. The dbt step does with history, from
-about 2 minutes with two months loaded to 6.5 with seven, for the reason given below.
+Ingest and transform don't slow down as history builds up. The dbt step does: it takes
+about 2 minutes with two months loaded and 6.5 with seven, for the reason given below.
 
 ## Design decisions
 
