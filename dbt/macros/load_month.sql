@@ -9,7 +9,7 @@
 
 {#
   Sessions with any event in the loaded month, whatever day they started.
-  REES46 session IDs can span weeks (up to ~60 days in the real data), so a
+  REES46 session IDs can span months (up to 211 days in the real data), so a
   date lookback would leave stale rows. Correct for any session length and any
   load order.
 #}

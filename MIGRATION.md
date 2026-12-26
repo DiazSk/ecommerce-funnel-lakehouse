@@ -1,4 +1,4 @@
-# From V1 to V2
+# How this project evolved
 
 ## V1 (tag `v1-postgres-synthetic`)
 Airflow → S3 → Postgres → dbt → Metabase on **synthetic** Faker data (5,000
@@ -42,7 +42,7 @@ V3 loads October 2019 to April 2020: 410.3M events. Four things came out of it:
 - **Day partitions stayed, after a benchmark.** On all 410.3M rows, liquid clustering
   by date and session halved the slowest query, rebuilding the sessions a month
   touched (14.7 s to 7.3 s). It read 27% to 51% more data on the other two queries
-  tested. Seven seconds off a load that takes 8 to 11 minutes didn't justify
+  tested. Seven seconds off a load that takes 6 to 11 minutes didn't justify
   rewriting 24 GB ([results](analysis/benchmarks/layout.csv),
   [script](analysis/benchmark_layout.py)).
 - **Ingest needs no login.** Files stream from the dataset author's site straight into Databricks, so there are no Kaggle credentials to store.
