@@ -2,18 +2,14 @@
 
 [![CI](https://github.com/DiazSk/ecommerce-funnel-lakehouse/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/DiazSk/ecommerce-funnel-lakehouse/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush)
 
-**A silent change in cart tracking inflated this project's first headline by about 75%.** Until Nov 7, 2019, most buying sessions in the source had no cart event: 67.1% that day. On Nov 8 it was 0.7%: cart events quadrupled overnight while total events rose 5%. A baseline that crossed that date put Black Friday week's cart lift at +2.5 pp.
-
-**On fully tracked days the lift is +1.45 pp** (10.3% → 11.8% of sessions reached the cart, 95% CI +0.56 to +2.33), and shoppers with a cart bought about as often as before. It didn't fade in December, so it looks like the start of the holiday season rather than a Black Friday effect. The memo includes [the correction](analysis/findings.md).
-
-**The pipeline now checks tracking health every day, and those checks were tested on data they had never seen.** With thresholds committed first, five more months were loaded: the checks caught 5 of 20 faulty days with no false alarms. The misses exposed two blind spots, which are now covered.
+A data pipeline that loads **410.3 million real e-commerce events** (REES46, October 2019 to April 2020) into a tested Delta Lake model with PySpark and dbt on Databricks, checks the source's tracking for every day of data, and measures what Black Friday did to the shopping funnel.
 
 📊 [Interactive dashboard](https://diazsk.github.io/ecommerce-funnel-lakehouse/) · 📝 [Findings memo](analysis/findings.md) · 🔁 [How this project evolved](MIGRATION.md)
 
-An end-to-end pipeline on **410.3M real e-commerce events** (REES46, Oct 2019 – Apr 2020),
-running entirely on **Databricks Free Edition**: ingestion from the dataset author's site, PySpark
-into Delta Lake, dbt models and tests, and an analysis layer that reports effect
-sizes with day-level confidence intervals.
+- **The first published headline was wrong, and the project shows why.** Until Nov 7, 2019, most buying sessions in the source had no cart event: 67.1% that day, then 0.7% on Nov 8. A baseline that crossed that silent change inflated the first published result by about 75%.
+- **The corrected result:** in Black Friday week, 11.8% of sessions reached the cart, up from 10.3% (**+1.45 pp**, 95% CI +0.56 to +2.33). It didn't fade in December, so it looks like the start of the holiday season rather than a Black Friday effect. The memo includes [the correction](analysis/findings.md).
+- **The new tracking checks were tested on data they had never seen.** With thresholds committed first, five more months were loaded. The checks caught 5 of 20 faulty days with no false alarms, and the misses exposed two blind spots that newer rules now cover.
+- **Loads are safe to repeat.** Each one is recounted against its source file, and loading October twice left the events, sessions, cart items and products tables identical.
 
 ![Buying sessions with no cart event, per day](analysis/charts/q0_cart_tracking.png)
 
@@ -23,12 +19,50 @@ sizes with day-level confidence intervals.
 
 <sub>Source: [`docs/diagrams/architecture.html`](docs/diagrams/architecture.html)</sub>
 
-The pipeline is one Databricks Workflows job, `rees46_pipeline`, defined as code in a
+Everything runs on Databricks Free Edition, at no cost. The pipeline is one Databricks Workflows job, `rees46_pipeline`, defined as code in a
 Databricks Asset Bundle (`databricks.yml`, `resources/rees46.yml`). It's a
 **historical backfill replay**, triggered once per month, not a live feed.
 Re-running a month replaces it, and Delta rejects any row dated outside that month.
 Each load is recounted against its source file and recorded in `load_audit`; if the
 counts don't reconcile, the task fails and keeps the source file for a re-run.
+
+### Run times
+
+All seven months load in about 57 minutes of job time ([measurements](analysis/benchmarks/run_times.csv)):
+
+| Month | Events written | Ingest | Transform | dbt build | Whole job |
+|---|---|---|---|---|---|
+| 2019-10 | 42.4M | 78 s | 115 s | 141 s | 5.6 min |
+| 2019-11 | 67.4M | 114 s | 136 s | 129 s | 6.3 min |
+| 2019-12 | 67.4M | 135 s | 200 s | 186 s | 8.7 min |
+| 2020-01 | 55.8M | 122 s | 107 s | 221 s | 7.5 min |
+| 2020-02 | 54.6M | 113 s | 107 s | 272 s | 8.2 min |
+| 2020-03 | 56.2M | 113 s | 110 s | 329 s | 9.2 min |
+| 2020-04 | 66.5M | 135 s | 129 s | 393 s | 11.0 min |
+
+Ingest and transform don't slow down as history builds up. The dbt step does: it takes
+about 2 minutes with two months loaded and 6.5 with seven, for the reason given below.
+
+## Design decisions
+
+- **Replace a month, don't append to it.** `replaceWhere` makes a re-run safe without a
+  merge on 410M rows. The cost is that the smallest unit you can reload is a month.
+- **Recompute whole sessions, even though it gets slower.** A session ID in this data can
+  span up to 211 days, so a fixed look-back window would silently leave old sessions wrong.
+  The incremental models rebuild every session the new month touches by searching all
+  history, and the uniqueness and consistency tests scan it too. If the history kept
+  growing, the first step would be to limit the tests to the loaded month and run the
+  full scans on a schedule.
+- **Keep product attributes per month.** In December the store re-filed 56% of the products
+  it sold in both months. A "latest" product table would have moved November's sales into
+  December's categories.
+- **Stay on day partitions.** Liquid clustering halved the slowest of three benchmark queries
+  (14.7 s to 7.3 s) but read 27% to 51% more data on the other two, so rewriting the
+  table wasn't worth it ([results](analysis/benchmarks/layout.csv)).
+- **Tracking checks warn, they don't block.** The faults are in the source, so failing the
+  load wouldn't fix them. Faulty days are flagged in `dim_date` and left out of comparisons.
+- **CI holds no cloud credentials.** It runs the same dbt models on local Spark and Delta.
+  The cost is that deploying to Databricks is a manual command.
 
 ## Tech stack
 
@@ -38,10 +72,10 @@ counts don't reconcile, the task fails and keeps the source file for a re-run.
 | Platform | Databricks Free Edition: serverless jobs, Unity Catalog (catalog, schemas, volume), Serverless Starter SQL warehouse |
 | Orchestration | Databricks Workflows job (`ingest → transform → dbt_build`), defined as a Databricks Asset Bundle and deployed with the Databricks CLI |
 | Storage | Delta Lake, partitioned by `event_date`, month-scoped `replaceWhere` overwrites |
-| Processing | PySpark (Spark 3.5.3) |
+| Processing | PySpark on Databricks serverless |
 | Transformation | dbt Core 1.12.5: `dbt-databricks` in production, `dbt-spark[session]` 1.11.0 in CI; incremental merge models |
 | Testing | pytest; dbt generic, unit and singular tests |
-| CI | GitHub Actions (Python 3.11, Java 17) running local Spark + `delta-spark` 3.2.1 on synthetic fixtures |
+| CI | GitHub Actions (Python 3.11, Java 17) running local Spark 3.5.3 + `delta-spark` 3.2.1 on synthetic fixtures |
 | Code quality | black, isort, flake8, pre-commit |
 | Analysis | Daily aggregates pulled through the Databricks Statement Execution API; comparisons with day-level 95% confidence intervals in Python (SciPy) |
 | Visualization | matplotlib charts; a static HTML/CSS/JavaScript dashboard with hand-built SVG charts, generated by Python and hosted on GitHub Pages |
